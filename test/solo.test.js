@@ -1,0 +1,28 @@
+const test = require('node:test'), assert = require('node:assert/strict');
+const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
+const { chromium } = require('playwright');
+const page = path.join(__dirname, '..', 'solo', 'index.html');
+
+test('solo trial works from one file and remembers changes', { timeout: 60000 }, async t => {
+  const before = fs.readFileSync(page, 'utf8');
+  execFileSync('node', [path.join(__dirname, '..', 'solo', 'build.js')]);
+  assert.equal(fs.readFileSync(page, 'utf8'), before, 'solo/index.html is out of date: run node solo/build.js');
+  const browser = await chromium.launch(); t.after(() => browser.close());
+  const p = await browser.newPage({ viewport: { width: 375, height: 760 } }), errors = [];
+  p.on('pageerror', e => errors.push(String(e)));
+  await p.goto('file://' + page);
+  await p.fill('#g-name', 'Ann'); await p.click('#signin button');
+  await p.waitForSelector('.item'); const count = await p.locator('.item').count(); assert.ok(count > 50);
+  await p.click('#go-date'); await p.fill('#dod', '2026-12-20'); await p.click('#save-dod');
+  await p.click('[data-tab=list]'); await p.waitForSelector('text=Dec 30, 2026');
+  if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/solo.png' });
+  await p.click('#add'); await p.fill('#d-title', 'Call the marina'); await p.click('#dlg-form .main');
+  await p.waitForSelector('text=Call the marina');
+  await p.locator('.item input').first().click(); await p.waitForFunction(() => /^1 of/.test(document.querySelector('#progress').textContent));
+  await p.reload(); await p.waitForSelector('text=Call the marina');
+  assert.match(await p.innerText('#progress'), /^1 of/);
+  await p.click('[data-tab=more]'); await p.click('#reset'); await p.click('#reset');
+  await p.waitForSelector('#g-name:visible'); await p.fill('#g-name', 'Ann'); await p.click('#signin button');
+  await p.waitForSelector('.item'); assert.equal(await p.locator('.item').count(), count);
+  assert.deepEqual(errors, []);
+});

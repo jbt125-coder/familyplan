@@ -7,6 +7,7 @@ Data lives in a private Google Sheet owned by one family member.
 **To set it up, follow [SETUP.md](SETUP.md).**
 
 - `google-app/`: the app (Google Apps Script). The starter checklist is at the bottom of `Code.gs`.
+- `solo/`: a one-person trial that needs no setup. After changing `google-app/`, run `node solo/build.js`.
 - `test/`: tests that run the app against stand-ins for Google's services.
   Run `node --test test/*.test.js` (the browser test needs Playwright), or
   `node test/fake-google.js` to try the app locally.

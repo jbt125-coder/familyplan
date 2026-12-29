@@ -37,7 +37,7 @@ header h1 { font-size: 30px; line-height: 1.1; }
 #bar div { height: 100%; background: #f2c14e; }
 nav { position: sticky; top: 0; z-index: 2; background: #fff; border-bottom: 1px solid var(--line); }
 nav .wrap { display: flex; }
-nav button { flex: 1; border: 0; border-radius: 0; border-bottom: 4px solid transparent; }
+nav button { flex: 1 1 auto; padding: 8px 4px; border: 0; border-radius: 0; border-bottom: 4px solid transparent; }
 nav button[aria-selected=true] { border-color: var(--deep); font-weight: 700; }
 main.wrap { padding-top: 16px; padding-bottom: 110px; }
 .notice { background: #fff4d6; border-radius: 10px; padding: 14px; margin-bottom: 14px; }
@@ -56,7 +56,9 @@ main.wrap { padding-top: 16px; padding-bottom: 110px; }
 .due { color: var(--due); font-weight: 700; } .late { color: var(--late); font-weight: 700; }
 .card { border-bottom: 1px solid var(--line); padding: 14px 0; overflow-wrap: anywhere; white-space: pre-line; }
 #add { position: fixed; right: max(16px, calc(50vw - 394px)); bottom: 20px; min-height: 54px; border-radius: 27px; padding: 0 24px; box-shadow: 0 3px 12px #0005; z-index: 2; }
-#more h2 { font-size: 20px; margin: 28px 0 8px; } #more h2:first-child { margin-top: 0; }
+#more h2, #grief h2 { font-size: 20px; margin: 28px 0 8px; } #more h2:first-child, #grief h2:first-child { margin-top: 0; }
+#grief p + p { margin-top: 10px; } #grief ul { margin: 0; padding-left: 22px; } #grief li { margin-bottom: 8px; }
+#grief summary { min-height: 48px; padding: 11px 0; cursor: pointer; font-weight: 700; } #grief details { border-bottom: 1px solid var(--line); padding-bottom: 4px; } #grief details p { margin-bottom: 12px; }
 
 dialog { border: 0; border-radius: 14px; width: min(620px, calc(100vw - 20px)); max-height: calc(100dvh - 20px); padding: 20px; color: inherit; overflow-y: auto; }
 dialog::backdrop { background: #0b2422aa; }
@@ -100,6 +102,7 @@ dialog details { margin-top: 16px; } dialog summary { min-height: 44px; padding:
   <nav><div class="wrap" role="tablist">
     <button role="tab" data-tab="list">Checklist</button>
     <button role="tab" data-tab="contacts">Contacts</button>
+    <button role="tab" data-tab="grief">Grief</button>
     <button role="tab" data-tab="more">More</button>
   </div></nav>
   <main class="wrap">
@@ -114,6 +117,50 @@ dialog details { margin-top: 16px; } dialog summary { min-height: 44px; padding:
       <div id="sections"></div>
     </div>
     <div id="contacts" hidden></div>
+    <div id="grief" hidden>
+      <h2>There is no right way to grieve</h2>
+      <p>The five stages below are a well-known way to put words to grief. They are not steps to complete. You may feel some, all or none of them, in any order, and they can come back.</p>
+      <p>Psychiatrist Elisabeth Kübler-Ross described them after interviewing people who were dying. They were later applied to families. Researchers have since questioned how well they describe everyone's grief.</p>
+      <h2>The five stages</h2>
+      <details><summary>Denial</summary>
+        <p>The loss may not feel real. You might feel numb, or expect him to call or walk in.</p>
+        <p><strong>What may help:</strong> take one small task at a time, and let someone else handle calls for a day.</p></details>
+      <details><summary>Anger</summary>
+        <p>You may be angry at doctors, family, yourself, or him for leaving. Paperwork and long hold times can set it off.</p>
+        <p><strong>What may help:</strong> say it out loud to someone safe, go for a walk, and hold off on sending heated messages.</p></details>
+      <details><summary>Bargaining</summary>
+        <p>Your mind may replay "if only" and "what if". Guilt is common, even when nothing could have been done.</p>
+        <p><strong>What may help:</strong> talk the thoughts through with someone, or write them down.</p></details>
+      <details><summary>Depression</summary>
+        <p>Deep sadness, tiredness, and trouble sleeping, eating or concentrating can settle in, sometimes after everyone else has gone home.</p>
+        <p><strong>What may help:</strong> regular meals and rest, company even when it's quiet, and a talk with a doctor if daily life feels unmanageable.</p></details>
+      <details><summary>Acceptance</summary>
+        <p>This doesn't mean being okay with the loss or forgetting him. It means starting to live with it, with good days and hard days.</p>
+        <p><strong>What may help:</strong> keep traditions that matter, start new ones, and share stories about him.</p></details>
+      <h2>Grieving as a family</h2>
+      <ul>
+        <li>People in the same family often grieve differently. Someone who stays busy or doesn't cry may be hurting just as much.</li>
+        <li>Share the checklist. If a task feels too heavy, reassign it.</li>
+        <li>Check in on his spouse after the first few weeks, when visits and calls slow down.</li>
+        <li>Birthdays, holidays and anniversaries can be hard. Plan ahead for them together.</li>
+      </ul>
+      <h2>Finding support</h2>
+      <ul>
+        <li><strong>Hospice:</strong> if he was in hospice care, ask that hospice about grief support for the family. It is generally offered for about a year after the death. Some hospices welcome others in the community too.</li>
+        <li><strong>Counselor or doctor:</strong> ask for someone experienced with grief.</li>
+        <li><strong>Local groups:</strong> call 211 to ask about grief support groups near you, or ask a faith community or funeral home.</li>
+      </ul>
+      <h2>When to get more help</h2>
+      <p>Talk with a professional if you feel hopeless, are drinking or using drugs more, or can't manage daily life. You don't have to wait. Intense grief that continues for a year or more can be a treatable condition called prolonged grief disorder.</p>
+      <p class="notice" style="margin-top:14px"><strong>If you are thinking about suicide or need to talk right now,</strong> call or text <a href="tel:988">988</a>, any time, day or night. If someone is in immediate danger, call <a href="tel:911">911</a>.</p>
+      <h2>Read more</h2>
+      <ul>
+        <li><a href="https://health.osu.edu/health/mental-health/the-five-stages-of-grief" rel="noopener">What experts say about the five stages</a> (Ohio State University)</li>
+        <li><a href="https://www.ncbi.nlm.nih.gov/books/NBK507885/" rel="noopener">Where the stages came from, and their limits</a> (National Library of Medicine)</li>
+        <li><a href="https://newsinhealth.nih.gov/node/6321" rel="noopener">Coping with grief</a> (National Institutes of Health)</li>
+        <li><a href="https://www.psychiatry.org/patients-families/prolonged-grief-disorder" rel="noopener">Prolonged grief disorder</a> (American Psychiatric Association)</li>
+      </ul>
+    </div>
     <div id="more" hidden>
       <h2>Date of death</h2>
       <p class="soft">Used to work out due dates for everyone.</p>
@@ -252,8 +299,8 @@ function render() {
   $('people').replaceChildren(...state.people.map(p => el('option', { value: p })));
   if (document.activeElement !== $('dod')) $('dod').value = state.dateOfDeath;
   for (const b of document.querySelectorAll('[data-tab]')) b.setAttribute('aria-selected', b.dataset.tab === tab);
-  for (const t of ['list', 'contacts', 'more']) $(t).hidden = t !== tab;
-  $('add').hidden = tab === 'more';
+  for (const t of ['list', 'contacts', 'grief', 'more']) $(t).hidden = t !== tab;
+  $('add').hidden = tab === 'more' || tab === 'grief';
   $('add').textContent = tab === 'contacts' ? '+ Add contact' : '+ Add item';
 
   // Redrawing replaces the buttons, so put keyboard focus back where it was.

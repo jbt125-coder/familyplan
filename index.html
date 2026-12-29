@@ -94,8 +94,8 @@ main.wrap { padding-top: 16px; padding-bottom: 110px; }
 .num { font-weight: 700; margin-right: 6px; }
 #add { position: fixed; right: max(16px, calc(50vw - 394px)); bottom: 20px; min-height: 54px; border-radius: 27px; padding: 0 24px; box-shadow: 0 3px 12px #0005; z-index: 2; }
 #more h2, #grief h2, #completed h2 { font-size: 20px; margin: 28px 0 8px; } #more h2:first-child, #grief h2:first-child, #completed h2:first-child { margin-top: 0; }
-#grief p + p { margin-top: 10px; } #grief ul { margin: 0; padding-left: 22px; } #grief li { margin-bottom: 8px; }
-#grief summary { min-height: 48px; padding: 11px 0; cursor: pointer; font-weight: 700; } #grief details { border-bottom: 1px solid var(--line); padding-bottom: 4px; } #grief details p { margin-bottom: 12px; }
+#grief .para + .para { margin-top: 10px; } #grief ul { margin: 0; padding-left: 22px; } #grief li { margin-bottom: 8px; }
+#grief summary { min-height: 48px; padding: 11px 0; cursor: pointer; font-weight: 700; } #grief details { border-bottom: 1px solid var(--line); padding-bottom: 4px; } #grief details .para { margin-bottom: 12px; }
 
 dialog { border: 0; border-radius: 14px; width: min(620px, calc(100vw - 20px)); max-height: calc(100dvh - 20px); padding: 20px; color: inherit; overflow-y: auto; }
 dialog::backdrop { background: #0b2422aa; }
@@ -190,26 +190,29 @@ dialog details { margin-top: 16px; } dialog summary { min-height: 44px; padding:
     </div>
     <div id="completed" hidden></div>
     <div id="contacts" hidden></div>
-    <div id="grief" hidden>
+    <div id="grief" hidden></div>
+    <!-- Added to the page only while its tab is open, and without <div class="para"> tags: long paragraphs make
+         phones offer or switch to Reader view, which hides the checklist's buttons. -->
+    <template id="grief-text">
       <h2>There is no right way to grieve</h2>
-      <p>The five stages below are a well-known way to put words to grief. They are not steps to complete. You may feel some, all or none of them, in any order, and they can come back.</p>
-      <p>Psychiatrist Elisabeth Kübler-Ross described them after interviewing people who were dying. They were later applied to families. Researchers have since questioned how well they describe everyone's grief.</p>
+      <div class="para">The five stages below are a well-known way to put words to grief. They are not steps to complete. You may feel some, all or none of them, in any order, and they can come back.</div>
+      <div class="para">Psychiatrist Elisabeth Kübler-Ross described them after interviewing people who were dying. They were later applied to families. Researchers have since questioned how well they describe everyone's grief.</div>
       <h2>The five stages</h2>
       <details><summary>Denial</summary>
-        <p>The loss may not feel real. You might feel numb, or expect him to call or walk in.</p>
-        <p><strong>What may help:</strong> take one small task at a time, and let someone else handle calls for a day.</p></details>
+        <div class="para">The loss may not feel real. You might feel numb, or expect him to call or walk in.</div>
+        <div class="para"><strong>What may help:</strong> take one small task at a time, and let someone else handle calls for a day.</div></details>
       <details><summary>Anger</summary>
-        <p>You may be angry at doctors, family, yourself, or him for leaving. Paperwork and long hold times can set it off.</p>
-        <p><strong>What may help:</strong> say it out loud to someone safe, go for a walk, and hold off on sending heated messages.</p></details>
+        <div class="para">You may be angry at doctors, family, yourself, or him for leaving. Paperwork and long hold times can set it off.</div>
+        <div class="para"><strong>What may help:</strong> say it out loud to someone safe, go for a walk, and hold off on sending heated messages.</div></details>
       <details><summary>Bargaining</summary>
-        <p>Your mind may replay "if only" and "what if". Guilt is common, even when nothing could have been done.</p>
-        <p><strong>What may help:</strong> talk the thoughts through with someone, or write them down.</p></details>
+        <div class="para">Your mind may replay "if only" and "what if". Guilt is common, even when nothing could have been done.</div>
+        <div class="para"><strong>What may help:</strong> talk the thoughts through with someone, or write them down.</div></details>
       <details><summary>Depression</summary>
-        <p>Deep sadness, tiredness, and trouble sleeping, eating or concentrating can settle in, sometimes after everyone else has gone home.</p>
-        <p><strong>What may help:</strong> regular meals and rest, company even when it's quiet, and a talk with a doctor if daily life feels unmanageable.</p></details>
+        <div class="para">Deep sadness, tiredness, and trouble sleeping, eating or concentrating can settle in, sometimes after everyone else has gone home.</div>
+        <div class="para"><strong>What may help:</strong> regular meals and rest, company even when it's quiet, and a talk with a doctor if daily life feels unmanageable.</div></details>
       <details><summary>Acceptance</summary>
-        <p>This doesn't mean being okay with the loss or forgetting him. It means starting to live with it, with good days and hard days.</p>
-        <p><strong>What may help:</strong> keep traditions that matter, start new ones, and share stories about him.</p></details>
+        <div class="para">This doesn't mean being okay with the loss or forgetting him. It means starting to live with it, with good days and hard days.</div>
+        <div class="para"><strong>What may help:</strong> keep traditions that matter, start new ones, and share stories about him.</div></details>
       <h2>Grieving as a family</h2>
       <ul>
         <li>People in the same family often grieve differently. Someone who stays busy or doesn't cry may be hurting just as much.</li>
@@ -224,8 +227,8 @@ dialog details { margin-top: 16px; } dialog summary { min-height: 44px; padding:
         <li><strong>Local groups:</strong> call 211 to ask about grief support groups near you, or ask a faith community or funeral home.</li>
       </ul>
       <h2>When to get more help</h2>
-      <p>Talk with a professional if you feel hopeless, are drinking or using drugs more, or can't manage daily life. You don't have to wait. Intense grief that continues for a year or more can be a treatable condition called prolonged grief disorder.</p>
-      <p class="notice" style="margin-top:14px"><strong>If you are thinking about suicide or need to talk right now,</strong> call or text <a href="tel:988">988</a>, any time, day or night. If someone is in immediate danger, call <a href="tel:911">911</a>.</p>
+      <div class="para">Talk with a professional if you feel hopeless, are drinking or using drugs more, or can't manage daily life. You don't have to wait. Intense grief that continues for a year or more can be a treatable condition called prolonged grief disorder.</div>
+      <div class="para notice" style="margin-top:14px"><strong>If you are thinking about suicide or need to talk right now,</strong> call or text <a href="tel:988">988</a>, any time, day or night. If someone is in immediate danger, call <a href="tel:911">911</a>.</div>
       <h2>Read more</h2>
       <ul>
         <li><a href="https://health.osu.edu/health/mental-health/the-five-stages-of-grief" rel="noopener">What experts say about the five stages</a> (Ohio State University)</li>
@@ -233,7 +236,7 @@ dialog details { margin-top: 16px; } dialog summary { min-height: 44px; padding:
         <li><a href="https://newsinhealth.nih.gov/node/6321" rel="noopener">Coping with grief</a> (National Institutes of Health)</li>
         <li><a href="https://www.psychiatry.org/patients-families/prolonged-grief-disorder" rel="noopener">Prolonged grief disorder</a> (American Psychiatric Association)</li>
       </ul>
-    </div>
+    </template>
     <div id="more" hidden>
       <h2>People and colors</h2><div id="team"></div>
       <h2>Date of death</h2>
@@ -1275,6 +1278,8 @@ function render() {
   if (document.activeElement !== $('dod')) $('dod').value = state.dateOfDeath;
   for (const b of document.querySelectorAll('[data-tab]')) b.setAttribute('aria-selected', b.dataset.tab === tab);
   for (const t of ['list', 'completed', 'contacts', 'grief', 'more']) $(t).hidden = t !== tab;
+  if (tab !== 'grief') $('grief').replaceChildren();
+  else if (!$('grief').firstChild) $('grief').append($('grief-text').content.cloneNode(true));
   $('add').hidden = tab !== 'list' && tab !== 'contacts';
   $('add').textContent = tab === 'contacts' ? '+ Add contact' : '+ Add item';
 
@@ -1548,7 +1553,7 @@ function openItem(id) {
   openDialog([
     el('h2', {}, el('span', { className: 'num' }, item.num), item.title),
     item.doneAt ? el('p', { className: 'row', style: 'margin-top:8px' }, item.status === 'done' ? 'Completed by' : 'Marked by', nameTag(item.doneBy), niceTime(item.doneAt)) : null,
-    item.details ? el('p', { className: 'details' }, item.details) : null,
+    item.details ? el('div', { className: 'details' }, item.details) : null,
     /^https:\/\//.test(item.link) ? el('p', { style: 'margin-top:10px' }, el('a', { href: item.link, target: '_blank', rel: 'noopener' }, 'Open the official page')) : null,
     el('div', { className: 'two' }, field('Status', status),
       field('Who will do it?', whoPicker('d-who', item.assignee, 'Nobody yet')),

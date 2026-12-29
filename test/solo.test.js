@@ -21,6 +21,12 @@ test('solo trial works from one file and remembers changes', { timeout: 60000 },
   await p.locator('.item input').first().click(); await p.waitForFunction(() => /^1 of/.test(document.querySelector('#progress').textContent));
   await p.reload(); await p.waitForSelector('text=Call the marina');
   assert.match(await p.innerText('#progress'), /^1 of/);
+  // Long paragraphs make phones treat the page as an article and offer Reader view.
+  for (const tab of ['completed', 'contacts', 'grief', 'more', 'list']) {
+    await p.click(`[data-tab=${tab}]`);
+    assert.equal(await p.evaluate(() => [...document.querySelectorAll('p, article, pre')].filter(x => x.textContent.length > 140).length), 0, tab);
+    assert.equal(await p.locator('#grief details').count(), tab === 'grief' ? 5 : 0);
+  }
   await p.click('[data-tab=more]'); await p.click('#reset'); await p.click('#reset');
   await p.waitForSelector('#g-name:visible'); await p.fill('#g-name', 'Ann'); await p.click('#signin .main');
   await p.waitForSelector('.item'); assert.equal(await p.locator('.item').count(), count);

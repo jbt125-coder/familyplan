@@ -19,8 +19,13 @@ async function readLink(text) {
 const BAD_LINK = "That link is incomplete or can't be read. Ask for it to be sent again.";
 const mergedText = r => r.changed ? 'Updated with ' + r.by + "'s latest changes." : 'You already have everything from ' + r.by + '.';
 
+function gateNames(people) {
+  $('gate-names').replaceChildren(...people.map(p => el('button', { type: 'button', className: 'c-' + p.color, onclick() { $('g-name').value = p.name; $('signin').requestSubmit(); } }, p.name)));
+}
+
 /** Runs before the page starts. Someone new signs in first; then signIn adds the update. */
 async function takeLink() {
+  gateNames(solo.people());
   if (!location.hash.startsWith('#u=')) return '';
   const text = location.hash;
   history.replaceState(null, '', location.pathname + location.search);
@@ -28,7 +33,8 @@ async function takeLink() {
   try { pack = await readLink(text); } catch { return BAD_LINK; }
   if (token) return mergedText(solo.merge(pack));
   solo.waiting = pack;
-  $('gate-text').textContent = pack.by + ' sent you the family checklist. Type your name to open it.';
+  $('gate-text').textContent = pack.by + ' sent you the family checklist. Tap or type your name to open it.';
+  gateNames(pack.people.filter(p => !p.deleted));
   return '';
 }
 addEventListener('hashchange', () => { if (location.hash.startsWith('#u=')) location.reload(); });

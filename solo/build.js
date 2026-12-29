@@ -16,7 +16,8 @@ swap('<meta charset="utf-8">', `<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="apple-mobile-web-app-title" content="Checklist">`);
 swap('<label>Family password<input id="g-pass" type="password" autocomplete="current-password" required></label>', '<input id="g-pass" type="hidden">');
-swap('<p class="soft">A shared list for taking care of things together.</p>', '<p class="soft" id="gate-text">No password needed. What you enter stays on this device unless you send it to someone.</p>');
+swap('<p class="soft">A shared list for taking care of things together.</p>', '<p class="soft" id="gate-text">No password needed. What you enter stays on this device unless you send it to someone.</p>\n    <div id="gate-names" class="swatches"></div>');
+swap('#gate button {', '#gate .main {');
 swap('  <main class="wrap">', `  <main class="wrap">
     <div class="notice row"><span style="flex:1 1 180px">Saved only on this device.</span><button id="share" class="main">Send my latest</button></div>`);
 swap(`      <h2>Print</h2>

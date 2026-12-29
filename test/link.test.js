@@ -12,7 +12,7 @@ test('a link carries the latest list, and changes can come back', { timeout: 600
     await c.addInitScript(() => { navigator.share = async d => { window.sent = d.url; }; });
     const p = await c.newPage(); p.on('pageerror', e => errors.push(String(e))); return p;
   };
-  const signIn = async (p, name) => { await p.fill('#g-name', name); await p.click('#signin button'); await p.waitForSelector('.item'); };
+  const signIn = async (p, name) => { await p.fill('#g-name', name); await p.click('#signin .main'); await p.waitForSelector('.item'); };
   const send = async p => {
     await p.click('[data-tab=list]'); await p.click('#share'); await p.waitForSelector('#dlg .main:not([disabled])');
     if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/share.png' });
@@ -22,11 +22,13 @@ test('a link carries the latest list, and changes can come back', { timeout: 600
   };
   const row = (p, title) => p.locator('.item', { hasText: title });
 
+  const tick = async (p, title, note) => { await row(p, title).locator('input').click(); if (note) await p.fill('#d-note', note); await p.click('#dlg-form .main'); await p.waitForSelector('#dlg:not([open])', { state: 'attached' }); };
+  const mark = async (p, who, title) => { const b = p.locator('#people .names button', { hasText: who }); await b.click(); await row(p, title).locator('button').first().click(); await p.waitForSelector('.item[class*=c-]:has-text("' + title + '")'); if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/mark-test.png' }); await b.click(); };
   const ann = await phone(); await ann.goto(HOME); await signIn(ann, 'Ann');
   await ann.click('#go-date'); await ann.fill('#dod', '2026-12-20'); await ann.click('#save-dod'); await ann.click('[data-tab=list]');
-  await row(ann, 'Look for the original will').locator('input').click();
+  await tick(ann, 'Look for the original will');
   await ann.click('#add'); await ann.fill('#d-title', '=Call José ❤ <b>marina</b>'); await ann.click('#dlg-form .main'); await ann.waitForSelector('text=Call José');
-  await row(ann, 'Look for a trust').locator('button').click(); await ann.fill('#d-note', 'Checked the safe'); await ann.click('#dlg-form .main');
+  await row(ann, 'Look for a trust').locator('.open').click(); await ann.fill('#d-note', 'Checked the safe'); await ann.click('#dlg-form .main');
   await ann.waitForSelector('text=1 note');
   await ann.click('[data-tab=contacts]'); await ann.click('#add'); await ann.fill('#d-name', 'First Bank'); await ann.click('#dlg-form .main'); await ann.waitForSelector('text=First Bank');
   const link1 = await send(ann);
@@ -41,18 +43,24 @@ test('a link carries the latest list, and changes can come back', { timeout: 600
   await bob.click('[data-tab=contacts]'); await bob.waitForSelector('text=First Bank'); await bob.click('[data-tab=list]');
 
   // Each changes something different; both changes survive.
-  await row(bob, 'Order certified death').locator('input').click();
-  await row(ann, 'Gather insurance').count(); await ann.click('[data-tab=list]'); await row(ann, 'Gather insurance').locator('input').click();
+  await tick(bob, 'Order certified death'); await mark(bob, 'Bob', 'Find out which kind');
+  await ann.click('[data-tab=list]'); await ann.waitForTimeout(1100); await tick(ann, 'Find out which kind', 'Simple kind');
   const link2 = await send(bob);
   await ann.click('[data-tab=more]'); await ann.fill('#paste', 'Here you go: ' + link2); await ann.click('#paste-go');
   await ann.waitForSelector("text=Updated with Bob's latest changes"); assert.match(await ann.innerText('#progress'), /^3 of 57/);
+
+  // The same item: Bob's highlight and Ann's later tick are both kept.
+  const both = await ann.evaluate(() => { const r = JSON.parse(localStorage['fc-solo-data']).sheets.Items.find(r => r[2].startsWith('Find out which kind')); return [r[5], r[6], r[15]]; });
+  assert.deepEqual(both, ['done', 'Bob', 'Ann']);
+  await ann.click('[data-tab=completed]'); assert.match(await ann.innerText('#completed'), /Simple kind/);
+  if (process.env.SHOTS) await ann.screenshot({ path: process.env.SHOTS + '/completed.png' });
 
   // An old link must not undo anything, and a cut-off link must not break the page.
   await ann.goto('about:blank'); await ann.goto(link1); await ann.waitForSelector('text=You already have everything'); assert.match(await ann.innerText('#progress'), /^3 of 57/);
   await bob.goto('about:blank'); await bob.goto(link2.slice(0, -30)); await bob.waitForSelector('text=incomplete'); assert.match(await bob.innerText('#progress'), /^2 of 57/);
 
   // Worst case size: every item ticked.
-  await ann.evaluate(() => { const s = JSON.parse(localStorage['fc-solo-data']); s.sheets.Items.slice(1).forEach((r, i) => { r[5] = 'done'; r[11] = 'Ann'; r[12] = new Date(Date.now() - i * 7654321).toISOString(); }); localStorage['fc-solo-data'] = JSON.stringify(s); });
+  await ann.evaluate(() => { const s = JSON.parse(localStorage['fc-solo-data']); s.sheets.Items.slice(1).forEach((r, i) => { r[5] = 'done'; r[11] = 'Ann'; r[12] = r[16] = new Date(Date.now() - i * 7654321).toISOString(); r[15] = 'Ann'; r[17] = JSON.stringify({ status: Math.floor(Date.now() / 1000) - i * 7654 }); }); localStorage['fc-solo-data'] = JSON.stringify(s); });
   await ann.reload(); await ann.waitForSelector('#share'); const big = await send(ann); console.log('normal link', link1.length, 'all done', big.length);
   assert.deepEqual(errors, []);
 });

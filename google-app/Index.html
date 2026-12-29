@@ -52,16 +52,34 @@ main.wrap { padding-top: 16px; padding-bottom: 110px; }
 
 .section > h2 button { width: 100%; display: flex; justify-content: space-between; gap: 12px; text-align: left; border: 0; border-radius: 0; background: var(--tint); font-size: 19px; font-weight: 700; margin-top: 18px; }
 .section h2 span { color: var(--soft); font-weight: 400; font-size: 16px; flex: none; }
-.item { display: grid; grid-template-columns: 48px minmax(0, 1fr); border-bottom: 1px solid var(--line); }
+.item { display: grid; grid-template-columns: 48px minmax(0, 1fr) 44px; border-bottom: 1px solid var(--line); }
 .item label { margin: 0; display: grid; place-items: start center; padding-top: 14px; cursor: pointer; }
 .item input { width: 24px; height: 24px; margin: 0; accent-color: var(--deep); }
 .item button { border: 0; text-align: left; padding: 12px 8px; overflow-wrap: anywhere; }
+.item button.open { font-size: 24px; text-align: center; padding: 0; color: var(--soft); }
 .item .meta { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 15px; color: var(--soft); }
 .item.done .title { text-decoration: line-through; color: var(--soft); }
 .due { color: var(--due); font-weight: 700; } .late { color: var(--late); font-weight: 700; }
 .card { border-bottom: 1px solid var(--line); padding: 14px 0; overflow-wrap: anywhere; white-space: pre-line; }
+/* Each person's highlight color */
+.c-blue { --hl: #bfe3ff; } .c-yellow { --hl: #fff27a; } .c-purple { --hl: #dfcdff; } .c-green { --hl: #c4efbd; }
+.c-orange { --hl: #ffd0a0; } .c-pink { --hl: #ffc7dc; } .c-teal { --hl: #a9ebe1; } .c-gray { --hl: #dcdfe2; }
+.item[class*=c-] button, .item[class*=c-] { background: var(--hl); }
+.item[class*=c-] .meta, .item[class*=c-] .meta span { color: var(--ink); }
+.tag { background: var(--hl); color: var(--ink); border-radius: 6px; padding: 1px 8px; font-weight: 700; }
+#people { position: sticky; top: 52px; z-index: 1; background: #fff; border-bottom: 1px solid var(--line); margin: 0 -16px; padding: 10px 16px 8px; }
+#people .names, .swatches { display: flex; gap: 8px; }
+#people .names { overflow-x: auto; scrollbar-width: none; padding: 3px; margin: 0 -3px; }
+#people .names button { flex: none; border-radius: 22px; background: var(--hl, #fff); border: 2px solid transparent; }
+#people .names button:last-child { border-color: var(--line); }
+#people .names button[aria-pressed=true] { border-color: var(--ink); font-weight: 700; }
+#people p { font-size: 15px; margin-top: 4px; }
+.swatches { flex-wrap: wrap; margin-top: 6px; }
+.swatches button { background: var(--hl); border: 2px solid transparent; }
+.swatches button[aria-pressed=true] { border-color: var(--ink); font-weight: 700; }
+.num { font-weight: 700; margin-right: 6px; }
 #add { position: fixed; right: max(16px, calc(50vw - 394px)); bottom: 20px; min-height: 54px; border-radius: 27px; padding: 0 24px; box-shadow: 0 3px 12px #0005; z-index: 2; }
-#more h2, #grief h2 { font-size: 20px; margin: 28px 0 8px; } #more h2:first-child, #grief h2:first-child { margin-top: 0; }
+#more h2, #grief h2, #completed h2 { font-size: 20px; margin: 28px 0 8px; } #more h2:first-child, #grief h2:first-child, #completed h2:first-child { margin-top: 0; }
 #grief p + p { margin-top: 10px; } #grief ul { margin: 0; padding-left: 22px; } #grief li { margin-bottom: 8px; }
 #grief summary { min-height: 48px; padding: 11px 0; cursor: pointer; font-weight: 700; } #grief details { border-bottom: 1px solid var(--line); padding-bottom: 4px; } #grief details p { margin-bottom: 12px; }
 
@@ -84,7 +102,8 @@ dialog details { margin-top: 16px; } dialog summary { min-height: 44px; padding:
   #bar { margin: 8px 0 4px; }
   nav { position: fixed; top: auto; bottom: 0; left: 0; right: 0; border: 0; border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
   nav .wrap { padding: 0 6px; }
-  nav button { flex: 1 1 0; min-height: 56px; font-size: 16px; border: 0; border-top: 4px solid transparent; }
+  #people { top: 0; }
+  nav button { flex: 1 1 auto; min-height: 56px; padding: 8px 2px; font-size: 14px; border: 0; border-top: 4px solid transparent; }
   main.wrap { padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
   .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 8px -16px 0; padding: 3px 16px; }
   .chips button { flex: none; font-size: 16px; padding: 8px 14px; }
@@ -124,6 +143,7 @@ dialog details { margin-top: 16px; } dialog summary { min-height: 44px; padding:
   </div></header>
   <nav><div class="wrap" role="tablist">
     <button role="tab" data-tab="list">Checklist</button>
+    <button role="tab" data-tab="completed">Completed</button>
     <button role="tab" data-tab="contacts">Contacts</button>
     <button role="tab" data-tab="grief">Grief</button>
     <button role="tab" data-tab="more">More</button>
@@ -135,10 +155,12 @@ dialog details { margin-top: 16px; } dialog summary { min-height: 44px; padding:
         <p>Add the date of death to fill in the due dates.</p>
         <button id="go-date" style="margin-top:8px">Add the date</button>
       </div>
-      <input id="search" type="search" placeholder="Search the checklist" aria-label="Search the checklist">
+      <div id="people"></div>
+      <input id="search" style="margin-top:12px" type="search" placeholder="Search the checklist" aria-label="Search the checklist">
       <div class="row chips" id="filters"></div>
       <div id="sections"></div>
     </div>
+    <div id="completed" hidden></div>
     <div id="contacts" hidden></div>
     <div id="grief" hidden>
       <h2>There is no right way to grieve</h2>
@@ -185,6 +207,7 @@ dialog details { margin-top: 16px; } dialog summary { min-height: 44px; padding:
       </ul>
     </div>
     <div id="more" hidden>
+      <h2>People and colors</h2><div id="team"></div>
       <h2>Date of death</h2>
       <p class="soft">Used to work out due dates for everyone.</p>
       <div class="row" style="margin-top:8px"><input id="dod" type="date" aria-label="Date of death" style="width:200px"><button id="save-dod" class="main">Save date</button></div>
@@ -206,14 +229,15 @@ dialog details { margin-top: 16px; } dialog summary { min-height: 44px; padding:
 
 <dialog id="dlg"><form id="dlg-form" novalidate></form></dialog>
 <div id="toast" role="status" hidden></div>
-<datalist id="people"></datalist>
 <div id="printout"></div>
 
 <script>
 {
 const $ = id => document.getElementById(id);
 const STATUS = { todo: 'To do', doing: 'In progress', waiting: 'Waiting on someone', done: 'Done', na: "Doesn't apply" };
-const FILTERS = { open: 'Still to do', mine: 'Mine', soon: 'Due soon', all: 'All' };
+const FILTERS = { open: 'Still to do', mine: 'Mine', soon: 'Due soon' };
+const COLORS = { blue: 'Light blue', yellow: 'Yellow', purple: 'Light purple', green: 'Light green', orange: 'Orange', pink: 'Pink', teal: 'Teal', gray: 'Gray' };
+let marking = ''; // the name picked at the top: tapping items highlights them for this person
 let token = '', me = '', state = null, newest = null;
 let tab = 'list', filter = 'open', pending = 0, lastTouch = Date.now(), pollTimer = 0;
 const closed = new Set();
@@ -258,6 +282,9 @@ function dueOf(item) {
 }
 const finished = i => i.status === 'done' || i.status === 'na';
 const dueSoon = i => { const d = dueOf(i); if (!d) return false; const t = new Date(); t.setDate(t.getDate() + 14); return d <= iso(t); };
+const person = name => state.people.find(p => p.name.toLowerCase() === (name || '').toLowerCase());
+const colorOf = name => 'c-' + (person(name)?.color || 'gray');
+const nameTag = name => el('span', { className: 'tag ' + colorOf(name) }, name);
 const live = rows => rows.filter(r => !r.deleted);
 
 let toastTimer = 0;
@@ -319,17 +346,43 @@ function render() {
   $('bar').firstElementChild.style.width = (counted.length ? done / counted.length * 100 : 0) + '%';
   $('need-date').hidden = !!state.dateOfDeath;
   $('me').textContent = me;
-  $('people').replaceChildren(...state.people.map(p => el('option', { value: p })));
+  if (marking && !person(marking)) marking = '';
   if (document.activeElement !== $('dod')) $('dod').value = state.dateOfDeath;
   for (const b of document.querySelectorAll('[data-tab]')) b.setAttribute('aria-selected', b.dataset.tab === tab);
-  for (const t of ['list', 'contacts', 'grief', 'more']) $(t).hidden = t !== tab;
-  $('add').hidden = tab === 'more' || tab === 'grief';
+  for (const t of ['list', 'completed', 'contacts', 'grief', 'more']) $(t).hidden = t !== tab;
+  $('add').hidden = tab !== 'list' && tab !== 'contacts';
   $('add').textContent = tab === 'contacts' ? '+ Add contact' : '+ Add item';
 
   // Redrawing replaces the buttons, so put keyboard focus back where it was.
   const focusKey = document.activeElement?.dataset?.key;
-  renderList(items); renderContacts(); renderMore();
+  renderPeople(); renderList(items); renderCompleted(items); renderContacts(); renderMore();
   if (focusKey) document.querySelector('[data-key="' + CSS.escape(focusKey) + '"]')?.focus({ preventScroll: true });
+}
+
+function renderPeople() {
+  const names = el('div', { className: 'names' }, state.people.map(p => el('button', { className: 'c-' + p.color, 'data-key': 'p-' + p.name, 'aria-pressed': p.name === marking,
+    onclick() { marking = marking === p.name ? '' : p.name; render(); } }, p.name)),
+    el('button', { 'data-key': 'p+', onclick() { openPerson(); } }, '+ Add person'));
+  const at = $('people').querySelector('.names')?.scrollLeft || 0;
+  $('people').replaceChildren(names, el('p', { className: 'soft', role: 'status' }, marking
+    ? 'Tap items to highlight them for ' + marking + '. Tap ' + marking + ' again to stop.'
+    : 'Tap a name, then tap the items that person will handle.'));
+  names.scrollLeft = at;
+}
+
+function renderCompleted(items) {
+  const newest = (a, b) => (b.doneAt || '').localeCompare(a.doneAt || '');
+  const card = i => el('div', { className: 'card' },
+    el('h3', {}, el('span', { className: 'num' }, i.num), i.title),
+    el('p', { className: 'row' }, i.status === 'done' ? 'Completed by' : 'Marked by', nameTag(i.doneBy || 'Someone'), el('span', { className: 'soft' }, niceTime(i.doneAt))),
+    state.notes.filter(n => n.itemId === i.id).map(n => el('div', { className: 'note' }, n.text, el('div', { className: 'soft' }, n.who + ', ' + niceTime(n.at)))),
+    el('div', { className: 'row', style: 'margin-top:8px' },
+      el('button', { 'data-key': 'o-' + i.id, onclick() { openItem(i.id); } }, 'Open'),
+      el('button', { 'data-key': 'b-' + i.id, onclick() { putBack(i); } }, 'Put back on the list')));
+  const done = items.filter(i => i.status === 'done').sort(newest), na = items.filter(i => i.status === 'na').sort(newest);
+  $('completed').replaceChildren(el('h2', {}, 'Completed (' + done.length + ')'),
+    ...(done.length ? done.map(card) : [el('p', { className: 'soft' }, 'Items you check off will show up here, with who finished them and when.')]),
+    ...(na.length ? [el('h2', {}, "Doesn't apply (" + na.length + ')'), ...na.map(card)] : []));
 }
 
 function renderList(items) {
@@ -337,8 +390,7 @@ function renderList(items) {
     el('button', { 'data-key': 'f-' + k, 'aria-pressed': k === filter, onclick() { filter = k; render(); } }, name)));
   const q = $('search').value.trim().toLowerCase();
   const show = i => {
-    if (q) return [i.title, i.details, i.assignee, i.section].join(' ').toLowerCase().includes(q);
-    if (filter === 'all') return true;
+    if (q) return ['#' + i.num, i.title, i.details, i.assignee, i.section].join(' ').toLowerCase().includes(q);
     if (finished(i)) return false;
     if (filter === 'mine') return i.assignee.toLowerCase() === me.toLowerCase();
     return filter === 'soon' ? dueSoon(i) : true;
@@ -366,26 +418,27 @@ function dueLabel(item) {
 }
 function itemRow(item) {
   const notes = state.notes.filter(n => n.itemId === item.id).length;
-  return el('div', { className: 'item' + (finished(item) ? ' done' : '') },
+  return el('div', { className: 'item ' + (finished(item) ? 'done' : item.assignee ? colorOf(item.assignee) : '') },
     el('label', {}, el('input', { type: 'checkbox', checked: item.status === 'done', 'data-key': 'c-' + item.id, 'aria-label': 'Done: ' + item.title,
-      onchange(e) { setStatus(item, e.target.checked ? 'done' : 'todo'); } })),
-    el('button', { 'data-key': 'i-' + item.id, onclick() { openItem(item.id); } },
-      el('div', { className: 'title' }, item.title),
+      // The tick appears once the "who and note" box is confirmed.
+      onclick(e) { e.preventDefault(); item.status === 'done' ? putBack(item) : openDone(item); } })),
+    el('button', { 'data-key': 'i-' + item.id, onclick() { marking && !finished(item) ? highlight(item) : openItem(item.id); } },
+      el('div', { className: 'title' }, el('span', { className: 'num' }, item.num), item.title),
       el('div', { className: 'meta' }, dueLabel(item),
-        item.status !== 'todo' ? el('span', {}, STATUS[item.status] + (item.status === 'done' && item.updatedBy ? ' (' + item.updatedBy + ')' : '')) : null,
+        item.status !== 'todo' ? el('span', {}, STATUS[item.status] + (item.status === 'done' && item.doneBy ? ' (' + item.doneBy + ')' : '')) : null,
         item.assignee ? el('span', {}, 'For ' + item.assignee) : null,
-        notes ? el('span', {}, notes + (notes === 1 ? ' note' : ' notes')) : null)));
+        notes ? el('span', {}, notes + (notes === 1 ? ' note' : ' notes')) : null)),
+    el('button', { className: 'open', 'data-key': 'd-' + item.id, 'aria-label': 'Open ' + item.title, onclick() { openItem(item.id); } }, '›'));
 }
-async function setStatus(item, status) {
-  const before = item.status;
-  item.status = status; item.updatedBy = me; render();
-  const problem = await save({ type: 'updateItem', id: item.id, fields: { status } });
-  if (problem) {
-    const now = state?.items.find(i => i.id === item.id);
-    if (now === item) { item.status = before; render(); }
-    if (token) toast(problem);
-  } else if (status === 'done') toast('Marked done.', 'Undo', () => setStatus(state.items.find(i => i.id === item.id) || item, before));
+async function highlight(item) {
+  const before = item.assignee, next = before.toLowerCase() === marking.toLowerCase() ? '' : marking;
+  item.assignee = next; render();
+  const problem = await save({ type: 'updateItem', id: item.id, fields: { assignee: next } });
+  if (!problem) return;
+  if (state?.items.includes(item)) { item.assignee = before; render(); }
+  if (token) toast(problem);
 }
+async function putBack(item) { toast(await save({ type: 'updateItem', id: item.id, fields: { status: 'todo' } }) || 'Back on the list.'); }
 
 function renderContacts() {
   const rows = live(state.contacts);
@@ -400,6 +453,9 @@ function renderContacts() {
 }
 
 function renderMore() {
+  $('team').replaceChildren(...state.people.map(p => el('div', { className: 'card row' }, nameTag(p.name),
+    el('span', { className: 'soft', style: 'flex:1' }, COLORS[p.color] || ''), el('button', { 'data-key': 't-' + p.name, onclick() { openPerson(p); } }, 'Edit'))),
+    el('button', { style: 'margin-top:10px', onclick() { openPerson(); } }, '+ Add person'));
   $('activity').replaceChildren(...(state.activity.length ? state.activity.slice(0, 20).map(a =>
     el('div', { className: 'card' }, el('strong', {}, a.who), ' ' + a.text, el('div', { className: 'soft' }, niceTime(a.at)))) : [el('p', { className: 'soft' }, 'No changes yet.')]));
   const gone = [...state.items.filter(r => r.deleted).map(r => ['updateItem', r, r.title]), ...state.contacts.filter(r => r.deleted).map(r => ['saveContact', r, r.name])];
@@ -447,6 +503,49 @@ function sectionPicker(current) {
 }
 const pickedSection = () => $('d-section').value === '+' ? $('d-other').value.trim() || 'Other' : $('d-section').value;
 
+function whoPicker(id, current, none) {
+  const names = state.people.map(p => p.name), known = person(current)?.name || current;
+  if (known && !names.includes(known)) names.push(known);
+  const pick = el('select', { id }, none ? el('option', { value: '' }, none) : null, names.map(n => el('option', { value: n }, n)));
+  pick.value = known || '';
+  return pick;
+}
+
+function openDone(item) {
+  const noteId = newId();
+  openDialog([
+    el('h2', {}, 'Mark as done'),
+    el('p', { className: 'details' }, item.num + '  ' + item.title),
+    field('Completed by', whoPicker('d-by', marking || me)),
+    field('Note (optional)', el('textarea', { id: 'd-note', maxLength: 3000, placeholder: 'Confirmation number, who you spoke with, what is next' })),
+    el('div', { className: 'actions' }, el('button', { className: 'main' }, 'Done'), cancelButton()),
+  ], async () => {
+    const problem = await save({ type: 'updateItem', id: item.id, fields: { status: 'done', doneBy: $('d-by').value }, note: $('d-note').value, noteId });
+    if (!problem) toast('Moved to Completed.', 'Undo', () => putBack(item));
+    return problem;
+  });
+}
+
+function openPerson(p) {
+  const taken = state.people.filter(x => x !== p).map(x => x.color), free = Object.keys(COLORS).filter(c => !taken.includes(c));
+  let color = p ? p.color : free[0] || 'blue';
+  const swatches = el('div', { className: 'swatches', role: 'group', 'aria-label': 'Highlight color' });
+  const draw = () => swatches.replaceChildren(...Object.entries(COLORS).filter(([c]) => !free.length || free.includes(c) || c === color)
+    .map(([c, name]) => el('button', { type: 'button', className: 'c-' + c, 'aria-pressed': c === color, onclick() { color = c; draw(); swatches.querySelector('[aria-pressed=true]').focus(); } }, name)));
+  draw();
+  openDialog([
+    el('h2', {}, p ? p.name : 'Add a person'),
+    p ? null : field('Name', el('input', { id: 'd-name', maxLength: 40, autocomplete: 'off' })),
+    el('p', { style: 'font-weight:700;margin-top:16px' }, 'Highlight color'), swatches,
+    el('div', { className: 'actions' }, el('button', { className: 'main' }, 'Save'), cancelButton(),
+      p && p.name.toLowerCase() !== me.toLowerCase() ? el('button', { type: 'button', className: 'danger', onclick: async () => {
+        if (!await busy(() => save({ type: 'removePerson', name: p.name }))) return;
+        $('dlg').close(); toast('Removed. Items keep their name.', 'Undo', async () => { toast(await save({ type: 'savePerson', name: p.name, color: p.color, isNew: true }) || 'Restored.'); });
+      } }, 'Remove') : ''),
+  ].filter(Boolean), () => save({ type: 'savePerson', name: p ? p.name : $('d-name').value, color, isNew: !p }));
+  if (!p) $('d-name').focus();
+}
+
 function openAdd() {
   const id = newId();
   openDialog([
@@ -455,7 +554,7 @@ function openAdd() {
     ...sectionPicker(''),
     field('Details (optional)', el('textarea', { id: 'd-details', maxLength: 3000 })),
     el('div', { className: 'two' },
-      field('Who will do it?', el('input', { id: 'd-who', maxLength: 40, list: 'people', autocomplete: 'off' })),
+      field('Who will do it?', whoPicker('d-who', marking, 'Nobody yet')),
       field('Due date', el('input', { id: 'd-due', type: 'date' }))),
     el('div', { className: 'actions' }, el('button', { className: 'main' }, 'Add item'), cancelButton()),
   ], async () => {
@@ -464,7 +563,7 @@ function openAdd() {
     const problem = await save({ type: 'addItem', id, fields: { title: $('d-title').value, section, details: $('d-details').value, assignee: $('d-who').value, due: $('d-due').value } });
     if (!problem) {
       closed.delete(section); $('search').value = '';
-      if (filter !== 'all') filter = 'open';
+      filter = 'open';
       render(); toast('Added for everyone.');
     }
     return problem;
@@ -486,11 +585,12 @@ function openItem(id) {
   const status = el('select', { id: 'd-status' }, Object.entries(STATUS).map(([k, v]) => el('option', { value: k }, v)));
   status.value = item.status;
   openDialog([
-    el('h2', {}, item.title),
+    el('h2', {}, el('span', { className: 'num' }, item.num), item.title),
+    item.doneAt ? el('p', { className: 'row', style: 'margin-top:8px' }, item.status === 'done' ? 'Completed by' : 'Marked by', nameTag(item.doneBy), niceTime(item.doneAt)) : null,
     item.details ? el('p', { className: 'details' }, item.details) : null,
     /^https:\/\//.test(item.link) ? el('p', { style: 'margin-top:10px' }, el('a', { href: item.link, target: '_blank', rel: 'noopener' }, 'Open the official page')) : null,
     el('div', { className: 'two' }, field('Status', status),
-      field('Who will do it?', el('input', { id: 'd-who', maxLength: 40, value: item.assignee, list: 'people', autocomplete: 'off' })),
+      field('Who will do it?', whoPicker('d-who', item.assignee, 'Nobody yet')),
       field('Due date', el('input', { id: 'd-due', type: 'date', value: shownDue }))),
     el('h3', { style: 'margin-top:20px' }, 'Notes'), notes,
     el('textarea', { id: 'd-note', maxLength: 3000, placeholder: 'Add a note: who you called, what they said, what is next', 'aria-label': 'Add a note', style: 'margin-top:8px' }),
@@ -511,6 +611,7 @@ function openItem(id) {
     if ($('d-due').value !== shownDue) fields.due = $('d-due').value || 'none';
     if (!now.title) return 'Please give the item a name.';
     if (Object.keys(fields).length) {
+      if (fields.status === 'done' || fields.status === 'na') fields.doneBy = marking || me;
       const problem = await save({ type: 'updateItem', id, fields });
       if (problem) return problem;
       Object.assign(item, now);
@@ -546,7 +647,7 @@ function printList() {
   const items = live(state.items);
   $('printout').replaceChildren(el('h1', {}, 'Family Checklist'), el('p', {}, 'Printed ' + niceDate(iso(new Date()))),
     ...[...new Set(items.map(i => i.section))].flatMap(s => [el('h2', {}, s), ...items.filter(i => i.section === s).map(i => el('div', {},
-      (i.status === 'done' ? '☑ ' : i.status === 'na' ? '– ' : '☐ ') + i.title + [i.status !== 'todo' && STATUS[i.status], i.assignee && 'for ' + i.assignee, !finished(i) && dueOf(i) && 'by ' + niceDate(dueOf(i))].filter(Boolean).map(x => ' · ' + x).join(''),
+      (i.status === 'done' ? '☑ ' : i.status === 'na' ? '– ' : '☐ ') + i.num + '  ' + i.title + [i.status !== 'todo' && STATUS[i.status] + (i.doneBy ? ' by ' + i.doneBy + ', ' + niceTime(i.doneAt) : ''), i.assignee && 'for ' + i.assignee, !finished(i) && dueOf(i) && 'by ' + niceDate(dueOf(i))].filter(Boolean).map(x => ' · ' + x).join(''),
       state.notes.filter(n => n.itemId === i.id).map(n => el('p', { style: 'margin-left:16pt' }, n.who + ': ' + n.text))))]),
     ...(live(state.contacts).length ? [el('h2', {}, 'Contacts')] : []),
     ...live(state.contacts).map(c => el('div', {}, [c.name, c.role, c.phone, c.email, c.info].filter(Boolean).join(' · '))));

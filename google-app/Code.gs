@@ -9,13 +9,17 @@
 
 const TABLES = {
   Items: ['id', 'section', 'title', 'details', 'link', 'status', 'assignee', 'due', 'rule', 'kind',
-    'createdBy', 'updatedBy', 'updatedAt', 'deleted'],
+    'createdBy', 'updatedBy', 'updatedAt', 'deleted', 'num', 'doneBy', 'doneAt', 'times'],
   Notes: ['id', 'itemId', 'who', 'at', 'text', 'deleted'],
   Contacts: ['id', 'name', 'role', 'phone', 'email', 'info', 'updatedBy', 'updatedAt', 'deleted'],
   Activity: ['at', 'who', 'text'],
 };
 const STATUSES = { todo: 'To do', doing: 'In progress', waiting: 'Waiting', done: 'Done', na: "Doesn't apply" };
+// Parts of an item that remember separately when they last changed (the "times" column, in seconds).
+const TIMED = ['title', 'section', 'details', 'assignee', 'due', 'status', 'deleted'];
+const COLORS = ['blue', 'yellow', 'purple', 'green', 'orange', 'pink', 'teal', 'gray'];
 const LIMITS = {
+  doneBy: 40,
   title: 200, section: 80, details: 3000, assignee: 40, text: 3000,
   name: 100, role: 100, phone: 40, email: 120, info: 2000,
 };
@@ -92,12 +96,8 @@ function signIn(password, name) {
       return { error: 'That password is not right. Please check it and try again.' };
     }
     cache.remove('tries');
-    const people = JSON.parse(p.people || '[]');
-    if (people.indexOf(name) < 0 && people.length < 50) {
-      people.push(name);
-      props_().setProperty('people', JSON.stringify(people));
-      bumpRev_();
-    }
+    migrate_();
+    name = ensurePerson_(name).name;
     return { token: p.token, name: name, state: state_() };
   } finally {
     lock.releaseLock();
@@ -138,22 +138,38 @@ const ACTIONS_ = {
     if (!f.title) return 'Please give the item a name.';
     if (!validId_(op.id) || !validDue_(f.due)) return 'That item could not be added.';
     if (find_('Items', op.id)) return; // a retry of an add that already worked
-    append_('Items', [Object.assign({ id: op.id, status: 'todo', createdBy: who }, stamp_(who), f,
-      { section: f.section || 'Other' })]);
-    log_(who, 'added "' + f.title + '"');
+    const item = Object.assign({ id: op.id, status: 'todo', createdBy: who, num: nextNumber_(read_('Items'), who) },
+      stamp_(who), f, { section: f.section || 'Other' });
+    item.times = touch_('', TIMED);
+    append_('Items', [item]);
+    log_(who, 'added ' + label_(item));
   },
   updateItem: function (who, op) {
     const row = find_('Items', op.id);
     if (!row) return 'That item could not be found.';
-    const f = pick_(op.fields, ['title', 'section', 'details', 'assignee', 'due', 'status', 'deleted']);
+    const f = pick_(op.fields, ['title', 'section', 'details', 'assignee', 'due', 'status', 'deleted', 'doneBy']);
     if ('title' in f && !f.title) return 'Please give the item a name.';
     if ('due' in f && !validDue_(f.due)) return 'That date is not valid.';
     if ('status' in f && !STATUSES[f.status]) return 'That status is not valid.';
     if ('deleted' in f) f.deleted = f.deleted ? 'yes' : '';
+    const note = clean_(op.note, LIMITS.text);
+    if (note && !validId_(op.noteId)) return 'That note could not be added.';
+    f.times = touch_(row.data.times, TIMED.filter(function (k) { return k in f; }));
+    if (f.status) {
+      const over = f.status === 'done' || f.status === 'na';
+      f.doneBy = over ? f.doneBy || who : '';
+      f.doneAt = over ? new Date().toISOString() : '';
+    } else {
+      delete f.doneBy;
+    }
     update_('Items', row, Object.assign(f, stamp_(who)));
-    const title = '"' + (f.title || row.data.title) + '"';
+    if (note && !find_('Notes', op.noteId)) {
+      append_('Notes', [{ id: op.noteId, itemId: op.id, who: f.doneBy || who, at: new Date().toISOString(), text: note }]);
+    }
+    const title = label_(Object.assign({}, row.data, f));
     if ('deleted' in f) log_(who, (f.deleted ? 'deleted ' : 'restored ') + title);
-    else if ('status' in f) log_(who, 'marked ' + title + ' as ' + STATUSES[f.status].toLowerCase());
+    else if ('status' in f) log_(who, 'marked ' + title + ' as ' + STATUSES[f.status].toLowerCase() +
+      (f.doneBy && f.doneBy !== who ? ', completed by ' + f.doneBy : ''));
     else if (f.assignee && f.assignee !== row.data.assignee) log_(who, 'assigned ' + title + ' to ' + f.assignee);
     else log_(who, 'edited ' + title);
   },
@@ -164,7 +180,7 @@ const ACTIONS_ = {
     if (!text) return 'Please type a note first.';
     if (find_('Notes', op.id)) return;
     append_('Notes', [{ id: op.id, itemId: op.itemId, who: who, at: new Date().toISOString(), text: text }]);
-    log_(who, 'added a note to "' + item.data.title + '"');
+    log_(who, 'added a note to ' + label_(item.data));
   },
   deleteNote: function (who, op) {
     const row = find_('Notes', op.id);
@@ -186,12 +202,125 @@ const ACTIONS_ = {
     const verb = 'deleted' in f ? (f.deleted ? 'deleted' : 'restored') : (row ? 'edited' : 'added');
     log_(who, verb + ' the contact "' + (f.name || row.data.name) + '"');
   },
+  savePerson: function (who, op) {
+    const name = clean_(op.name, LIMITS.assignee);
+    if (!name) return 'Please type a name.';
+    if (COLORS.indexOf(op.color) < 0) return 'Please choose a color.';
+    const people = people_();
+    const old = person_(people, name);
+    if (op.isNew && old && !old.deleted) return old.name + ' is already on the list.';
+    if (old) Object.assign(old, { name: op.isNew ? name : old.name, color: op.color, deleted: '', at: Math.max(secs_(), old.at + 1) });
+    else people.push({ name: name, color: op.color, tag: newTag_(people, name), at: secs_(), deleted: '' });
+    savePeople_(people);
+    log_(who, (op.isNew ? 'added ' : 'changed the color for ') + name);
+  },
+  removePerson: function (who, op) {
+    const people = people_();
+    const old = person_(people, op.name);
+    if (!old) return 'That person could not be found.';
+    Object.assign(old, { deleted: 'yes', at: Math.max(secs_(), old.at + 1) });
+    savePeople_(people);
+    log_(who, 'removed ' + old.name + ' from the names');
+  },
   setDate: function (who, op) {
     if (op.date !== '' && !isDate_(op.date)) return 'That date is not valid.';
     props_().setProperty('dateOfDeath', op.date);
     log_(who, op.date ? 'set the date of death' : 'cleared the date of death');
   },
 };
+
+/* ---------- People, colors and item numbers ---------- */
+
+/** Everyone ever added: { name, color, tag, at, deleted }. "at" is 0 when the app picked the color itself. */
+function people_() {
+  return JSON.parse(props_().getProperty('people') || '[]').reduce(function (all, p) {
+    all.push(typeof p === 'string' ? { name: p, color: freeColor_(all), tag: newTag_(all, p), at: 0, deleted: '' } : p);
+    return all;
+  }, []);
+}
+
+function savePeople_(people) { props_().setProperty('people', JSON.stringify(people)); }
+
+function person_(people, name) {
+  const key = String(name || '').toLowerCase();
+  return people.filter(function (p) { return p.name.toLowerCase() === key; })[0];
+}
+
+function ensurePerson_(name) {
+  const people = people_();
+  let p = person_(people, name);
+  if (p && !p.deleted) return p;
+  if (p) {
+    p.deleted = '';
+    p.at = Math.max(secs_(), p.at + 1);
+  } else {
+    p = { name: name, color: freeColor_(people), tag: newTag_(people, name), at: 0, deleted: '' };
+    people.push(p);
+  }
+  savePeople_(people);
+  bumpRev_();
+  return p;
+}
+
+function freeColor_(people) {
+  const used = people.filter(function (p) { return !p.deleted; }).map(function (p) { return p.color; });
+  return COLORS.filter(function (c) { return used.indexOf(c) < 0; })[0] || COLORS[people.length % COLORS.length];
+}
+
+/** The letters after an added item's number: an initial, or more letters if that one is taken. */
+function newTag_(people, name) {
+  const used = people.map(function (p) { return p.tag; });
+  const letters = name.toUpperCase().replace(/[^A-Z0-9]/g, '') || 'X';
+  for (let n = 1; n <= letters.length; n++) {
+    if (used.indexOf(letters.slice(0, n)) < 0) return letters.slice(0, n);
+  }
+  let i = 2;
+  while (used.indexOf(letters + i) >= 0) i++;
+  return letters + i;
+}
+
+/** Counts deleted items too, so a number is never used twice. */
+function nextNumber_(items, name) {
+  const top = items.reduce(function (max, i) { return Math.max(max, parseInt(i.num, 10) || 0); }, 0);
+  return (top + 1) + '-' + ensurePerson_(name).tag;
+}
+
+function label_(item) { return '#' + item.num + ' "' + item.title + '"'; }
+
+function secs_(iso) { return Math.floor((iso ? new Date(iso) : new Date()).getTime() / 1000) || 0; }
+
+function times_(text) { try { return JSON.parse(text) || {}; } catch (e) { return {}; } }
+
+function touch_(old, fields) {
+  const times = times_(old);
+  fields.forEach(function (f) { times[f] = Math.max(secs_(), (times[f] || 0) + 1); });
+  return JSON.stringify(times);
+}
+
+/** Fills in what lists made by an earlier version don't have yet. */
+function migrate_() {
+  const items = read_('Items');
+  const starters = starterItems_();
+  items.forEach(function (item, i) {
+    if (item.num) return;
+    const base = starters[i] || {};
+    item.num = i < starters.length ? String(i + 1) : nextNumber_(items, item.createdBy || 'Someone');
+    if (item.updatedAt) {
+      const times = {};
+      TIMED.forEach(function (f) {
+        if (i >= starters.length || item[f] !== (f === 'status' ? 'todo' : base[f] || '')) times[f] = secs_(item.updatedAt);
+      });
+      item.times = JSON.stringify(times);
+      if (item.status === 'done' || item.status === 'na') {
+        item.doneBy = item.updatedBy;
+        item.doneAt = item.updatedAt;
+      }
+    }
+    if (item.assignee) ensurePerson_(item.assignee);
+    write_('Items', i + 2, [item]);
+  });
+  savePeople_(people_());
+}
 
 /* ---------- Reading and writing the Sheet ---------- */
 
@@ -201,7 +330,7 @@ function state_() {
   return {
     rev: Number(p.rev || 0),
     dateOfDeath: p.dateOfDeath || '',
-    people: JSON.parse(p.people || '[]'),
+    people: people_().filter(live),
     items: read_('Items'),
     notes: read_('Notes').filter(live),
     contacts: read_('Contacts'),
@@ -224,8 +353,8 @@ function createTables_() {
     sheet.getRange(1, 1, 1, cols.length).setValues([cols]).setFontWeight('bold');
     sheet.setFrozenRows(1);
     if (name === 'Items') {
-      append_('Items', starterItems_().map(function (item) {
-        return Object.assign({ id: Utilities.getUuid(), status: 'todo' }, item);
+      append_('Items', starterItems_().map(function (item, i) {
+        return Object.assign({ id: Utilities.getUuid(), status: 'todo', num: String(i + 1) }, item);
       }));
     }
   });

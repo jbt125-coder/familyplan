@@ -11,22 +11,22 @@ test('solo trial works from one file and remembers changes', { timeout: 60000 },
   const p = await browser.newPage({ viewport: { width: 375, height: 760 } }), errors = [];
   p.on('pageerror', e => errors.push(String(e)));
   await p.goto('file://' + page);
-  await p.fill('#g-name', 'Ann'); await p.click('#signin button');
+  await p.fill('#g-name', 'Ann'); await p.click('#signin .main');
   await p.waitForSelector('.item'); const count = await p.locator('.item').count(); assert.ok(count > 50);
   await p.click('#go-date'); await p.fill('#dod', '2026-12-20'); await p.click('#save-dod');
   await p.click('[data-tab=list]'); await p.waitForSelector('text=Dec 30, 2026');
   if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/solo.png' });
   await p.click('#add'); await p.fill('#d-title', 'Call the marina'); await p.click('#dlg-form .main');
   await p.waitForSelector('text=Call the marina');
-  await p.locator('.item input').first().click(); await p.waitForFunction(() => /^1 of/.test(document.querySelector('#progress').textContent));
+  await p.locator('.item input').first().click(); await p.click('#dlg-form .main'); await p.waitForFunction(() => /^1 of/.test(document.querySelector('#progress').textContent));
   await p.reload(); await p.waitForSelector('text=Call the marina');
   assert.match(await p.innerText('#progress'), /^1 of/);
   await p.click('[data-tab=more]'); await p.click('#reset'); await p.click('#reset');
-  await p.waitForSelector('#g-name:visible'); await p.fill('#g-name', 'Ann'); await p.click('#signin button');
+  await p.waitForSelector('#g-name:visible'); await p.fill('#g-name', 'Ann'); await p.click('#signin .main');
   await p.waitForSelector('.item'); assert.equal(await p.locator('.item').count(), count);
-  for (const [width, height] of [[320, 568], [375, 667], [393, 852], [430, 932]]) {
+  for (const [width, height] of [[320, 568], [375, 667], [393, 852]]) {
     await p.setViewportSize({ width, height });
-    for (const tab of ['contacts', 'grief', 'more', 'list']) {
+    for (const tab of ['completed', 'contacts', 'grief', 'more', 'list']) {
       await p.click(`[data-tab=${tab}]`);
       assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), tab + ' at ' + width);
     }

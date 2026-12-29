@@ -58,6 +58,32 @@ test('unchanged list is not sent again', () => {
   g.onEdit();
   assert.ok(g.getState(token, rev).state);
 });
+test('numbers stay with an item and are never reused', () => {
+  const { g, token } = setup();
+  const add = (who, id) => g.change(token, who, { type: 'addItem', id, fields: { title: id } }).state.items.at(-1).num;
+  const n = g.starterItems_().length;
+  assert.equal(g.getState(token, -1).state.items[n - 1].num, String(n));
+  assert.equal(add('Ann', 'item-0001'), n + 1 + '-A');
+  g.change(token, 'Ann', { type: 'updateItem', id: 'item-0001', fields: { deleted: true } });
+  assert.equal(add('Abe', 'item-0002'), n + 2 + '-AB');
+});
+test('done records who and when; putting it back clears that', () => {
+  const { g, token } = setup();
+  const id = g.getState(token, -1).state.items[0].id;
+  let s = g.change(token, 'Ann', { type: 'updateItem', id, fields: { status: 'done', doneBy: 'Bob' }, note: 'ok', noteId: 'note-0001' }).state;
+  assert.equal(s.items[0].doneBy, 'Bob'); assert.ok(s.items[0].doneAt); assert.equal(s.notes[0].who, 'Bob');
+  s = g.change(token, 'Ann', { type: 'updateItem', id, fields: { status: 'todo' } }).state;
+  assert.equal(s.items[0].doneBy + s.items[0].doneAt, '');
+});
+test('people have colors', () => {
+  const { g, token } = setup();
+  let s = g.change(token, 'Ann', { type: 'savePerson', name: 'Bob', color: 'yellow', isNew: true }).state;
+  assert.equal(s.people.map(p => p.name + p.color).join(), 'Annblue,Bobyellow');
+  assert.ok(g.change(token, 'Ann', { type: 'savePerson', name: 'bob', color: 'pink', isNew: true }).error);
+  assert.ok(g.change(token, 'Ann', { type: 'savePerson', name: 'Cy', color: 'x', isNew: true }).error);
+  s = g.change(token, 'Ann', { type: 'removePerson', name: 'Bob' }).state;
+  assert.equal(s.people.length, 1);
+});
 test('starter items are well formed', () => {
   const { g } = setup();
   for (const i of g.starterItems_()) {

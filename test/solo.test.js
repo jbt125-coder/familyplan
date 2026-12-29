@@ -18,7 +18,7 @@ test('solo trial works from one file and remembers changes', { timeout: 60000 },
   if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/solo.png' });
   await p.click('#add'); await p.fill('#d-title', 'Call the marina'); await p.click('#dlg-form .main');
   await p.waitForSelector('text=Call the marina');
-  await p.locator('.item input').first().click(); await p.click('#dlg-form .main'); await p.waitForFunction(() => /^1 of/.test(document.querySelector('#progress').textContent));
+  await p.locator('.item input').first().click(); await p.waitForFunction(() => /^1 of/.test(document.querySelector('#progress').textContent));
   await p.reload(); await p.waitForSelector('text=Call the marina');
   assert.match(await p.innerText('#progress'), /^1 of/);
   await p.click('[data-tab=more]'); await p.click('#reset'); await p.click('#reset');

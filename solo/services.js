@@ -28,7 +28,7 @@ window.google = (() => {
   const app = (function (SpreadsheetApp, PropertiesService, LockService, Utilities) {
 /*CODE*/
     return { getState, change, createTables_, state_, starterItems_, onEdit, clean_, validId_, validDue_, isDate_, secs_, times_, read_, write_, append_, migrate_,
-      people_, savePeople_, person_, ensurePerson_, newTag_, freeColor_, nextNumber_, TIMED, STATUSES, LIMITS, COLORS };
+      people_, savePeople_, person_, ensurePerson_, newTag_, freeColor_, nextNumber_, TIMED, STATUSES, LIMITS, COLORS, BOARD };
   })({ getActiveSpreadsheet: () => book, flush() {} }, { getScriptProperties: () => props },
     { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) },
     { getUuid: () => 'x' + Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('') });
@@ -68,7 +68,7 @@ window.google = (() => {
         }).filter(Boolean),
         notes: extras ? records('Notes').map(r => {
           const n = items.findIndex(i => i.id === r.itemId);
-          return { id: r.id, ...(n < starters.length ? { n } : { item: r.itemId }), who: r.who, at: secs(r.at), text: r.deleted ? '' : r.text, deleted: r.deleted };
+          return { id: r.id, ...(n >= 0 && n < starters.length ? { n } : { item: r.itemId }), who: r.who, at: secs(r.at), text: r.deleted ? '' : r.text, deleted: r.deleted, ...(r.date ? { date: r.date } : {}) };
         }) : [],
         contacts: extras ? records('Contacts').map(r => ({ id: r.id, at: secs(r.updatedAt), ...filled(r, CONTACT) })) : [],
       };
@@ -95,7 +95,7 @@ window.google = (() => {
         }).filter(r => (r.n >= 0 || (r.f.title && r.f.section)) && r.f.title !== '' && r.f.section !== ''
           && (!('status' in r.f) || Object.hasOwn(app.STATUSES, r.f.status)) && app.validDue_(r.f.due)),
         notes: p.notes.slice(0, 2000).filter(r => app.validId_(r?.id) && (starter(r) || app.validId_(r.item))).map(r =>
-          ({ id: r.id, n: starter(r) ? r.n : -1, item: r.item, who: clean_(r.who, 40), at: at(r.at), text: clean_(r.text, LIMITS.text), deleted: r.deleted ? 'yes' : '' })),
+          ({ id: r.id, n: starter(r) ? r.n : -1, item: r.item, who: clean_(r.who, 40), at: at(r.at), text: clean_(r.text, LIMITS.text), deleted: r.deleted ? 'yes' : '', date: app.isDate_(r.date) ? r.date : '' })),
         contacts: p.contacts.slice(0, 500).filter(r => app.validId_(r?.id) && r.name).map(r => ({ id: r.id, at: at(r.at), f: fields(r, CONTACT) })),
       };
     },
@@ -132,8 +132,8 @@ window.google = (() => {
         const rows = records('Notes'), i = rows.findIndex(x => x.id === r.id), items = records('Items');
         const itemId = r.n >= 0 ? items[r.n].id : r.item;
         if (i >= 0) { if (r.deleted && !rows[i].deleted) { put('Notes', i, { ...rows[i], deleted: 'yes' }); changed++; } continue; }
-        if (!items.some(x => x.id === itemId)) continue;
-        put('Notes', rows.length, { id: r.id, itemId, who: r.who, at: toIso(r.at), text: r.text, deleted: r.deleted });
+        if (itemId !== app.BOARD && !items.some(x => x.id === itemId)) continue;
+        put('Notes', rows.length, { id: r.id, itemId, who: r.who, at: toIso(r.at), text: r.text, deleted: r.deleted, date: r.date });
         if (!r.deleted) changed++;
       }
       for (const r of p.contacts) {

@@ -39,7 +39,7 @@ test('two people share the list', { timeout: 120000 }, async t => {
   await bob.click('#dlg-form .main'); await bob.waitForSelector('text=1 note'); assert.match(await bob.innerText('#sections'), /57-A/);
   await ann.waitForSelector('text=1 note', { timeout: 12000 });
 
-  await bob.locator('.item input').click(); await bob.fill('#d-note', 'All set'); await bob.click('#dlg-form .main'); await bob.waitForSelector('text=Nothing is assigned to you');
+  await bob.locator('.item input').click(); await bob.click('#toast >> text=Add note'); await bob.fill('#d-note', 'All set'); await bob.click('#dlg-form .main'); await bob.waitForSelector('#dlg:not([open])', { state: 'attached' }); await bob.waitForSelector('text=Nothing is assigned to you');
   await ann.waitForFunction(() => /^1 of/.test(document.querySelector('#progress').textContent), null, { timeout: 12000 });
 
   await ann.click('[data-tab=contacts]'); await ann.click('#add'); await ann.fill('#d-name', 'First Bank'); await ann.fill('#d-phone', '+1 555-0100');
@@ -59,10 +59,10 @@ test('two people share the list', { timeout: 120000 }, async t => {
 
   await ann.reload(); await ann.waitForSelector('.item'); // stays signed in
   await ann.route('**/call', r => r.abort());
-  await ann.locator('.item input').first().click(); await ann.click('#dlg-form .main');
+  await ann.locator('.item input').first().click();
   await ann.waitForSelector("text=That didn't save");
   assert.equal(await ann.locator('.item input').first().isChecked(), false);
-  await ann.click('#dlg-form >> text=Cancel'); await ann.click('#people .names button >> nth=1'); await ann.locator('.item button').first().click();
+  await ann.click('#people .names button >> nth=1'); await ann.locator('.item button').first().click();
   await ann.waitForFunction(() => !document.querySelector('.item').className.includes('c-')); // the highlight is taken back
 
   for (const p of [ann, bob]) assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));

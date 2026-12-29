@@ -67,6 +67,15 @@ main.wrap { padding-top: 16px; padding-bottom: 110px; }
 .item[class*=c-] button, .item[class*=c-] { background: var(--hl); }
 .item[class*=c-] .meta, .item[class*=c-] .meta span { color: var(--ink); }
 .tag { background: var(--hl); color: var(--ink); border-radius: 6px; padding: 1px 8px; font-weight: 700; }
+#board { border: 2px solid var(--deep); border-radius: 10px; padding: 12px; margin: 14px 0 6px; }
+#board h2 { font-size: 18px; margin-bottom: 6px; }
+.event { border-bottom: 1px solid var(--line); padding: 6px 0; overflow-wrap: anywhere; white-space: pre-line; }
+.event .row { font-size: 15px; white-space: normal; }
+.event.past { color: var(--soft); }
+.event button { border: 0; background: none; padding: 0 6px; text-decoration: underline; }
+#board form { margin-top: 10px; } #board textarea { min-height: 48px; }
+#board .when { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: end; margin-top: 8px; }
+#board .when label { margin: 0; font-size: 15px; }
 #people { position: sticky; top: 52px; z-index: 1; background: #fff; border-bottom: 1px solid var(--line); margin: 0 -16px; padding: 10px 16px 8px; }
 #people .names, .swatches { display: flex; gap: 8px; }
 #people .names { overflow-x: auto; scrollbar-width: none; padding: 3px; margin: 0 -3px; }
@@ -155,6 +164,18 @@ dialog details { margin-top: 16px; } dialog summary { min-height: 44px; padding:
         <p>Add the date of death to fill in the due dates.</p>
         <button id="go-date" style="margin-top:8px">Add the date</button>
       </div>
+      <section id="board">
+        <h2>Upcoming events and notes</h2>
+        <div id="events"></div>
+        <form id="board-form">
+          <textarea id="b-text" rows="1" maxlength="3000" placeholder="Write a note or event for everyone" aria-label="Write a note or event for everyone"></textarea>
+          <div id="b-when" class="when" hidden>
+            <label>Date (optional)<input id="b-date" type="date"></label>
+            <button type="button" id="b-cancel">Cancel</button>
+            <button class="main" id="b-save">Add</button>
+          </div>
+        </form>
+      </section>
       <div id="people"></div>
       <input id="search" style="margin-top:12px" type="search" placeholder="Search the checklist" aria-label="Search the checklist">
       <div class="row chips" id="filters"></div>
@@ -288,8 +309,9 @@ const nameTag = name => el('span', { className: 'tag ' + colorOf(name) }, name);
 const live = rows => rows.filter(r => !r.deleted);
 
 let toastTimer = 0;
-function toast(text, label, action) {
-  $('toast').replaceChildren(el('span', {}, text), ...(label ? [el('button', { type: 'button', onclick() { $('toast').hidden = true; action(); } }, label)] : []));
+function toast(text, ...buttons) { // buttons: label, action, label, action...
+  $('toast').replaceChildren(el('span', { style: 'flex:1' }, text));
+  for (let i = 0; i < buttons.length; i += 2) $('toast').append(el('button', { type: 'button', onclick() { $('toast').hidden = true; buttons[i + 1](); } }, buttons[i]));
   $('toast').hidden = false;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { $('toast').hidden = true; }, 7000);
@@ -304,6 +326,7 @@ function accept(s) {
 function signedOut(message) {
   token = ''; state = newest = null; clearTimeout(pollTimer);
   store.set('token', '');
+  clearBoard();
   if ($('dlg').open) $('dlg').close();
   $('app').hidden = true; $('gate').hidden = false; $('toast').hidden = true;
   $('g-name').value = me; $('g-pass').value = '';
@@ -355,9 +378,36 @@ function render() {
 
   // Redrawing replaces the buttons, so put keyboard focus back where it was.
   const focusKey = document.activeElement?.dataset?.key;
-  renderPeople(); renderList(items); renderCompleted(items); renderContacts(); renderMore();
+  renderBoard(); renderPeople(); renderList(items); renderCompleted(items); renderContacts(); renderMore();
   if (focusKey) document.querySelector('[data-key="' + CSS.escape(focusKey) + '"]')?.focus({ preventScroll: true });
 }
+
+const BOARD = 'family-board';
+let editing = ''; // the note being changed in the box, if any
+function boardNotes() {
+  const today = iso(new Date()), rank = n => (!n.date ? 1 : n.date >= today ? 0 : 2);
+  // Coming up first, then notes without a date, then what has passed.
+  return state.notes.filter(n => n.itemId === BOARD).sort((a, b) => rank(a) - rank(b) || (rank(a) === 2 ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date)) || a.at.localeCompare(b.at));
+}
+function renderBoard() {
+  const today = iso(new Date());
+  $('events').replaceChildren(...boardNotes().map(n => el('div', { className: 'event' + (n.date && n.date < today ? ' past' : '') },
+    n.date ? el('strong', {}, (n.date === today ? 'Today' : local(n.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })) + (n.date < today ? ' (past)' : '') + ': ') : null, n.text,
+    el('div', { className: 'row' }, nameTag(n.who),
+      el('button', { 'data-key': 'ee-' + n.id, 'aria-label': 'Edit: ' + n.text, onclick() { editing = n.id; $('b-text').value = n.text; $('b-date').value = n.date; boardForm(); $('b-text').focus(); } }, 'Edit'),
+      el('button', { 'data-key': 'er-' + n.id, 'aria-label': 'Remove: ' + n.text, onclick: async () => {
+        const problem = await save({ type: 'deleteNote', id: n.id });
+        toast(problem || 'Removed.', ...(problem ? [] : ['Undo', async () => { const p = await save({ type: 'addNote', id: newId(), itemId: BOARD, text: n.text, date: n.date }); if (p) toast(p); }]));
+      } }, 'Remove')))));
+}
+function boardForm() {
+  $('b-when').hidden = !editing && !$('b-text').value.trim();
+  $('b-save').textContent = editing ? 'Save' : 'Add';
+  $('b-text').style.height = 'auto';
+  $('b-text').style.height = Math.min($('b-text').scrollHeight + 2, 220) + 'px';
+}
+function clearBoard() { editing = ''; boardId = newId(); $('b-text').value = $('b-date').value = ''; boardForm(); }
+let boardId = newId();
 
 function renderPeople() {
   const names = el('div', { className: 'names' }, state.people.map(p => el('button', { className: 'c-' + p.color, 'data-key': 'p-' + p.name, 'aria-pressed': p.name === marking,
@@ -420,8 +470,7 @@ function itemRow(item) {
   const notes = state.notes.filter(n => n.itemId === item.id).length;
   return el('div', { className: 'item ' + (finished(item) ? 'done' : item.assignee ? colorOf(item.assignee) : '') },
     el('label', {}, el('input', { type: 'checkbox', checked: item.status === 'done', 'data-key': 'c-' + item.id, 'aria-label': 'Done: ' + item.title,
-      // The tick appears once the "who and note" box is confirmed.
-      onclick(e) { e.preventDefault(); item.status === 'done' ? putBack(item) : openDone(item); } })),
+      onclick(e) { e.preventDefault(); item.status === 'done' ? putBack(item) : complete(item); } })),
     el('button', { 'data-key': 'i-' + item.id, onclick() { marking && !finished(item) ? highlight(item) : openItem(item.id); } },
       el('div', { className: 'title' }, el('span', { className: 'num' }, item.num), item.title),
       el('div', { className: 'meta' }, dueLabel(item),
@@ -436,6 +485,15 @@ async function highlight(item) {
   const problem = await save({ type: 'updateItem', id: item.id, fields: { assignee: next } });
   if (!problem) return;
   if (state?.items.includes(item)) { item.assignee = before; render(); }
+  if (token) toast(problem);
+}
+/** One tap finishes an item. A note, or a different name, can be added from the message that follows. */
+async function complete(item) {
+  const before = { status: item.status, doneBy: item.doneBy, doneAt: item.doneAt };
+  Object.assign(item, { status: 'done', doneBy: marking || me, doneAt: new Date().toISOString() }); render();
+  const problem = await save({ type: 'updateItem', id: item.id, fields: { status: 'done', doneBy: item.doneBy } });
+  if (!problem) return toast('Moved to Completed.', 'Add note', () => openDone(state.items.find(i => i.id === item.id) || item), 'Undo', () => putBack(item));
+  if (state?.items.includes(item)) { Object.assign(item, before); render(); }
   if (token) toast(problem);
 }
 async function putBack(item) { toast(await save({ type: 'updateItem', id: item.id, fields: { status: 'todo' } }) || 'Back on the list.'); }
@@ -514,16 +572,17 @@ function whoPicker(id, current, none) {
 function openDone(item) {
   const noteId = newId();
   openDialog([
-    el('h2', {}, 'Mark as done'),
+    el('h2', {}, 'Add to this completed item'),
     el('p', { className: 'details' }, item.num + '  ' + item.title),
-    field('Completed by', whoPicker('d-by', marking || me)),
+    field('Completed by', whoPicker('d-by', item.doneBy || marking || me)),
     field('Note (optional)', el('textarea', { id: 'd-note', maxLength: 3000, placeholder: 'Confirmation number, who you spoke with, what is next' })),
-    el('div', { className: 'actions' }, el('button', { className: 'main' }, 'Done'), cancelButton()),
+    el('div', { className: 'actions' }, el('button', { className: 'main' }, 'Save'), cancelButton()),
   ], async () => {
     const problem = await save({ type: 'updateItem', id: item.id, fields: { status: 'done', doneBy: $('d-by').value }, note: $('d-note').value, noteId });
-    if (!problem) toast('Moved to Completed.', 'Undo', () => putBack(item));
+    if (!problem) toast('Saved with the completed item.');
     return problem;
   });
+  $('d-note').focus();
 }
 
 function openPerson(p) {
@@ -646,6 +705,8 @@ function openContact(c) {
 function printList() {
   const items = live(state.items);
   $('printout').replaceChildren(el('h1', {}, 'Family Checklist'), el('p', {}, 'Printed ' + niceDate(iso(new Date()))),
+    ...(boardNotes().length ? [el('h2', {}, 'Upcoming events and notes')] : []),
+    ...boardNotes().map(n => el('div', {}, (n.date ? niceDate(n.date) + ': ' : '') + n.text + ' (' + n.who + ')')),
     ...[...new Set(items.map(i => i.section))].flatMap(s => [el('h2', {}, s), ...items.filter(i => i.section === s).map(i => el('div', {},
       (i.status === 'done' ? '☑ ' : i.status === 'na' ? '– ' : '☐ ') + i.num + '  ' + i.title + [i.status !== 'todo' && STATUS[i.status] + (i.doneBy ? ' by ' + i.doneBy + ', ' + niceTime(i.doneAt) : ''), i.assignee && 'for ' + i.assignee, !finished(i) && dueOf(i) && 'by ' + niceDate(dueOf(i))].filter(Boolean).map(x => ' · ' + x).join(''),
       state.notes.filter(n => n.itemId === i.id).map(n => el('p', { style: 'margin-left:16pt' }, n.who + ': ' + n.text))))]),
@@ -671,6 +732,16 @@ $('signin').addEventListener('submit', async e => {
   b.disabled = false; b.textContent = 'Open the checklist';
 });
 function start(s) { newest = null; state = null; $('gate').hidden = true; $('app').hidden = false; accept(s); poll(); }
+$('b-text').oninput = boardForm;
+$('b-cancel').onclick = clearBoard;
+$('board-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!$('b-text').value.trim()) return toast('Please type a note first.');
+  $('b-save').disabled = true;
+  const problem = await save({ type: 'addNote', id: boardId, itemId: BOARD, text: $('b-text').value, date: $('b-date').value, replaces: editing });
+  $('b-save').disabled = false;
+  if (problem) { if (token) toast(problem); } else clearBoard();
+});
 $('signout').onclick = () => signedOut();
 $('add').onclick = () => tab === 'contacts' ? openContact() : openAdd();
 $('search').oninput = () => render();

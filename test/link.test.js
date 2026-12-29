@@ -22,7 +22,7 @@ test('a link carries the latest list, and changes can come back', { timeout: 600
   };
   const row = (p, title) => p.locator('.item', { hasText: title });
 
-  const tick = async (p, title, note) => { await row(p, title).locator('input').click(); if (note) await p.fill('#d-note', note); await p.click('#dlg-form .main'); await p.waitForSelector('#dlg:not([open])', { state: 'attached' }); };
+  const tick = async (p, title, note) => { await row(p, title).locator('input').click(); if (note) { await p.click('#toast >> text=Add note'); await p.fill('#d-note', note); await p.click('#dlg-form .main'); } else await p.waitForSelector('text=Moved to Completed'); await p.waitForSelector('#dlg:not([open])', { state: 'attached' }); };
   const mark = async (p, who, title) => { const b = p.locator('#people .names button', { hasText: who }); await b.click(); await row(p, title).locator('button').first().click(); await p.waitForSelector('.item[class*=c-]:has-text("' + title + '")'); if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/mark-test.png' }); await b.click(); };
   const ann = await phone(); await ann.goto(HOME); await signIn(ann, 'Ann');
   await ann.click('#go-date'); await ann.fill('#dod', '2026-12-20'); await ann.click('#save-dod'); await ann.click('[data-tab=list]');
@@ -31,8 +31,13 @@ test('a link carries the latest list, and changes can come back', { timeout: 600
   await row(ann, 'Look for a trust').locator('.open').click(); await ann.fill('#d-note', 'Checked the safe'); await ann.click('#dlg-form .main');
   await ann.waitForSelector('text=1 note');
   await ann.click('[data-tab=contacts]'); await ann.click('#add'); await ann.fill('#d-name', 'First Bank'); await ann.click('#dlg-form .main'); await ann.waitForSelector('text=First Bank');
+  await ann.click('[data-tab=list]');
+  const event = async (text, date) => { await ann.fill('#b-text', text); if (date) await ann.fill('#b-date', date); await ann.click('#b-save'); await ann.waitForSelector('.event:has-text("' + text + '")'); };
+  await event('Bring photos <b>'); await event('Meet the attorney', '2099-01-05'); await event('Old event', '2020-01-05');
+  await ann.click('.event:has-text("Bring photos") >> text=Edit'); await ann.fill('#b-text', 'Bring albums'); await ann.click('#b-save'); await ann.waitForSelector('.event:has-text("Bring albums")');
+  if (process.env.SHOTS) await ann.screenshot({ path: process.env.SHOTS + '/board.png' });
   const link1 = await send(ann);
-  assert.ok(link1.startsWith(HOME + '#u=') && link1.length < 1500, 'length ' + link1.length);
+  assert.ok(link1.startsWith(HOME + '#u=') && link1.length < 2000, 'length ' + link1.length);
 
   const bob = await phone(); await bob.goto(link1);
   await bob.waitForSelector('text=Ann sent you'); await signIn(bob, 'Bob');
@@ -40,6 +45,8 @@ test('a link carries the latest list, and changes can come back', { timeout: 600
   assert.match(await bob.innerText('#progress'), /^1 of 57/);
   assert.equal(await row(bob, '=Call José ❤ <b>marina</b>').count(), 1);
   assert.match(await bob.innerText('#sections'), /1 note[\s\S]*Dec 30, 2026|Dec 30, 2026[\s\S]*1 note/);
+  assert.deepEqual((await bob.locator('.event').allInnerTexts()).map(t => /attorney|albums|Old event|photos/.exec(t)[0]), ['attorney', 'albums', 'Old event']);
+  await bob.click('.event:has-text("albums") >> text=Remove'); await bob.waitForSelector('.event:has-text("albums")', { state: 'detached' });
   await bob.click('[data-tab=contacts]'); await bob.waitForSelector('text=First Bank'); await bob.click('[data-tab=list]');
 
   // Each changes something different; both changes survive.
@@ -49,6 +56,7 @@ test('a link carries the latest list, and changes can come back', { timeout: 600
   await ann.click('[data-tab=more]'); await ann.fill('#paste', 'Here you go: ' + link2); await ann.click('#paste-go');
   await ann.waitForSelector("text=Updated with Bob's latest changes"); assert.match(await ann.innerText('#progress'), /^3 of 57/);
 
+  assert.equal(await ann.locator('.event').count(), 2);
   // The same item: Bob's highlight and Ann's later tick are both kept.
   const both = await ann.evaluate(() => { const r = JSON.parse(localStorage['fc-solo-data']).sheets.Items.find(r => r[2].startsWith('Find out which kind')); return [r[5], r[6], r[15]]; });
   assert.deepEqual(both, ['done', 'Bob', 'Ann']);

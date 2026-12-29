@@ -75,6 +75,14 @@ test('done records who and when; putting it back clears that', () => {
   s = g.change(token, 'Ann', { type: 'updateItem', id, fields: { status: 'todo' } }).state;
   assert.equal(s.items[0].doneBy + s.items[0].doneAt, '');
 });
+test('the notes box keeps dates and replaces edited notes', () => {
+  const { g, token } = setup();
+  const add = op => g.change(token, 'Ann', { type: 'addNote', itemId: 'family-board', ...op });
+  assert.ok(add({ id: 'note-0001', text: 'x', date: '2026-02-31' }).error);
+  add({ id: 'note-0001', text: 'Meeting', date: '2027-01-05' });
+  const { notes } = add({ id: 'note-0002', text: 'Meeting at 3', date: '2027-01-06', replaces: 'note-0001' }).state;
+  assert.equal(notes.map(n => n.text + n.date).join(), 'Meeting at 32027-01-06');
+});
 test('people have colors', () => {
   const { g, token } = setup();
   let s = g.change(token, 'Ann', { type: 'savePerson', name: 'Bob', color: 'yellow', isNew: true }).state;

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <!-- Made by solo/build.js. Edit google-app/ and rebuild instead of editing this file. -->
-<title>Family Checklist (solo trial)</title>
-<meta name="claude:search" content="A checklist for handling finances and paperwork after a father's death in Florida. One person tries it alone: check off items, add new ones, set due dates, keep notes and contacts, and read about the stages of grief. White page with a dark green header and tabs.">
+<title>Family Checklist</title>
+<meta name="claude:search" content="A checklist for handling finances and paperwork after a father's death in Florida. Check off items, add new ones, set due dates, keep notes and contacts, read about the stages of grief, and send the latest list to family as a link. White page with a dark green header and tabs.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="apple-mobile-web-app-title" content="Checklist">
 <base target="_blank">
@@ -113,7 +113,7 @@ dialog details { margin-top: 16px; } dialog summary { min-height: 44px; padding:
 <section id="gate" hidden>
   <form id="signin">
     <h1>Family Checklist</h1>
-    <p class="soft">Solo trial: try the app on your own. No password is needed, and nobody else can see what you enter.</p>
+    <p class="soft" id="gate-text">No password needed. What you enter stays on this device unless you send it to someone.</p>
     <label>Your name<input id="g-name" autocomplete="given-name" maxlength="40" required></label>
     <input id="g-pass" type="hidden">
     <p id="g-error" class="error" role="alert" hidden></p>
@@ -134,7 +134,7 @@ dialog details { margin-top: 16px; } dialog summary { min-height: 44px; padding:
     <button role="tab" data-tab="more">More</button>
   </div></nav>
   <main class="wrap">
-    <p class="notice"><strong>Solo trial.</strong> Saved only in this browser. It won't carry over to the family version.</p>
+    <div class="notice row"><span style="flex:1 1 180px">Saved only on this device.</span><button id="share" class="main">Send my latest</button></div>
     <p id="offline" class="notice" role="status" hidden>Can't reach the list right now. What you see may be out of date. Trying again…</p>
     <div id="list">
       <div id="need-date" class="notice" hidden>
@@ -195,8 +195,13 @@ dialog details { margin-top: 16px; } dialog summary { min-height: 44px; padding:
       <p class="soft">Used to work out due dates for everyone.</p>
       <div class="row" style="margin-top:8px"><input id="dod" type="date" aria-label="Date of death" style="width:200px"><button id="save-dod" class="main">Save date</button></div>
       <button id="print" hidden></button>
+      <h2>Share with family</h2>
+      <p class="soft">Text a link with your latest checklist. Family can send theirs back the same way.</p>
+      <button id="share2" class="main" style="margin-top:8px">Send my latest</button>
+      <label>Got a link? Tapping it normally adds the changes. If you use the Home Screen version, copy the link and paste it here instead.<input id="paste" autocomplete="off" placeholder="Paste the link"></label>
+      <button id="paste-go" style="margin-top:8px">Add those changes</button>
       <h2>Keep private numbers out</h2>
-      <p>In the family version, everyone with the password can read everything. Don't add Social Security numbers, full account numbers or passwords.</p>
+      <p>Anyone who has a link you sent can read what is in it. Don't add Social Security numbers, full account numbers or passwords.</p>
       <h2>Good to know</h2>
       <p>This list is a general guide for Florida, not legal or tax advice. Laws change, so confirm deadlines with an attorney or CPA.</p>
       <h2>Recent changes</h2><div id="activity"></div>
@@ -204,7 +209,7 @@ dialog details { margin-top: 16px; } dialog summary { min-height: 44px; padding:
       <h2>Signed in as <span id="me"></span></h2>
       <button id="signout">Sign in with another name</button>
       <h2>Start over</h2>
-      <p class="soft">Erases everything you entered in this trial.</p>
+      <p class="soft">Erases everything you entered in this list on this device.</p>
       <button id="reset" class="danger" style="margin-top:8px" onclick="if (this.dataset.sure) soloReset(); else { this.dataset.sure = 1; this.textContent = 'Tap again to erase everything'; }">Erase and start over</button>
     </div>
   </main>
@@ -784,20 +789,107 @@ function starterItems_() {
   return out;
 }
 
-    return { getState, change, createTables_, state_ };
+    return { getState, change, createTables_, state_, starterItems_, onEdit, clean_, validId_, validDue_, isDate_, TABLES, STATUSES, LIMITS };
   })({ getActiveSpreadsheet: () => book, flush() {} }, { getScriptProperties: () => props },
     { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) },
     { getUuid: () => 'x' + Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('') });
 
   if (!data.props.token) { data.props.token = 'solo'; app.createTables_(); keep(); }
 
+  /* Links hold only what changed. Starter items are known by their position in the list ("n"),
+     which works because rows are never removed. If the starter list in Code.gs is ever reordered,
+     raise VERSION so older links are refused instead of being mixed up. */
+  const VERSION = 1;
+  const secs = d => Math.floor(new Date(d).getTime() / 1000) || 0;
+  const toIso = n => new Date(n * 1000).toISOString();
+  const records = name => data.sheets[name].slice(1).map(row => Object.fromEntries(app.TABLES[name].map((c, i) => [c, row[i].replace(/^\u200B/, '')])));
+  const put = (name, i, rec) => {
+    data.sheets[name][i + 1] = app.TABLES[name].map(c => { const v = String(rec[c] ?? ''); return /^[=+\-@']/.test(v) ? '\u200B' + v : v; });
+  };
+  const starters = app.starterItems_().map(i => ({ status: 'todo', ...i }));
+  const ITEM = ['section', 'title', 'details', 'status', 'assignee', 'due', 'createdBy', 'updatedBy', 'deleted'];
+  const CONTACT = ['name', 'role', 'phone', 'email', 'info', 'updatedBy', 'deleted'];
+  const differs = (rec, base, cols) => Object.fromEntries(cols.filter(c => rec[c] !== (base[c] || '')).map(c => [c, rec[c]]));
+
+  window.solo = {
+    waiting: null,
+    pack(by, extras) {
+      return {
+        v: VERSION, by, date: data.props.dateOfDeath || '', dateAt: Number(data.props.dateAt) || 0,
+        items: records('Items').map((r, n) => r.updatedAt && { ...(n < starters.length ? { n } : { id: r.id }), at: secs(r.updatedAt), ...differs(r, starters[n] || {}, ITEM) }).filter(Boolean),
+        notes: extras ? records('Notes').map(r => {
+          const n = records('Items').findIndex(i => i.id === r.itemId);
+          return { id: r.id, ...(n < starters.length ? { n } : { item: r.itemId }), who: r.who, at: secs(r.at), text: r.deleted ? '' : r.text, deleted: r.deleted };
+        }) : [],
+        contacts: extras ? records('Contacts').map(r => ({ id: r.id, at: secs(r.updatedAt), ...differs(r, {}, CONTACT) })) : [],
+      };
+    },
+    /** A link can be written by anyone, so keep only known fields with sensible values. */
+    check(p) {
+      if (p?.v !== VERSION || ![p.items, p.notes, p.contacts].every(Array.isArray)) throw new Error('unreadable');
+      const now = secs(new Date());
+      const at = x => Math.min(Math.max(Math.floor(Number(x)) || 0, 0), now);
+      const starter = r => Number.isInteger(r?.n) && r.n >= 0 && r.n < starters.length;
+      const fields = (r, cols) => Object.fromEntries(cols.filter(c => c in r).map(c =>
+        [c, c === 'deleted' ? (r[c] ? 'yes' : '') : app.clean_(r[c], app.LIMITS[c] || 40)]));
+      return {
+        by: app.clean_(p.by, 40) || 'Someone', date: app.isDate_(p.date) ? p.date : '', dateAt: at(p.dateAt),
+        items: p.items.slice(0, 1000).filter(r => starter(r) || app.validId_(r?.id)).map(r => {
+          const f = { ...(starter(r) ? starters[r.n] : { status: 'todo' }), ...fields(r, ITEM) };
+          return { n: starter(r) ? r.n : -1, id: r.id, at: at(r.at), f };
+        }).filter(r => r.f.title && r.f.section && Object.hasOwn(app.STATUSES, r.f.status) && app.validDue_(r.f.due)),
+        notes: p.notes.slice(0, 2000).filter(r => app.validId_(r?.id) && (starter(r) || app.validId_(r.item))).map(r =>
+          ({ id: r.id, n: starter(r) ? r.n : -1, item: r.item, who: app.clean_(r.who, 40), at: at(r.at), text: app.clean_(r.text, app.LIMITS.text), deleted: r.deleted ? 'yes' : '' })),
+        contacts: p.contacts.slice(0, 500).filter(r => app.validId_(r?.id) && r.name).map(r => ({ id: r.id, at: at(r.at), f: fields(r, CONTACT) })),
+      };
+    },
+    /** For each item, whichever person changed it last wins. Nothing else on this device is touched. */
+    merge(p) {
+      let changed = 0;
+      for (const r of p.items) {
+        const rows = records('Items'), i = r.n >= 0 ? r.n : rows.findIndex(x => x.id === r.id), old = rows[i];
+        if (old && secs(old.updatedAt) >= r.at) continue;
+        put('Items', old ? i : rows.length, { ...(old || { id: r.id }), assignee: '', due: '', deleted: '', ...r.f, updatedAt: toIso(r.at) });
+        changed++;
+      }
+      for (const r of p.notes) {
+        const rows = records('Notes'), i = rows.findIndex(x => x.id === r.id), items = records('Items');
+        const itemId = r.n >= 0 ? items[r.n].id : r.item;
+        if (i >= 0) { if (r.deleted && !rows[i].deleted) { put('Notes', i, { ...rows[i], deleted: 'yes' }); changed++; } continue; }
+        if (!items.some(x => x.id === itemId)) continue;
+        put('Notes', rows.length, { id: r.id, itemId, who: r.who, at: toIso(r.at), text: r.text, deleted: r.deleted });
+        if (!r.deleted) changed++;
+      }
+      for (const r of p.contacts) {
+        const rows = records('Contacts'), i = rows.findIndex(x => x.id === r.id), old = rows[i];
+        if (old && secs(old.updatedAt) >= r.at) continue;
+        put('Contacts', old ? i : rows.length, { id: r.id, ...r.f, updatedAt: toIso(r.at) });
+        changed++;
+      }
+      if (p.date && p.date !== data.props.dateOfDeath && (!data.props.dateOfDeath || p.dateAt > (Number(data.props.dateAt) || 0))) {
+        data.props.dateOfDeath = p.date; data.props.dateAt = String(p.dateAt); changed++;
+      }
+      if (changed) {
+        put('Activity', data.sheets.Activity.length - 1, { at: new Date().toISOString(), who: p.by, text: 'sent an updated checklist' });
+        app.onEdit();
+      }
+      keep();
+      return { changed, by: p.by };
+    },
+  };
+
   const api = {
     getState: app.getState,
-    change(...a) { const r = app.change(...a); keep(); return r; },
+    change(...a) {
+      const r = app.change(...a);
+      if (a[2]?.type === 'setDate' && r.state) data.props.dateAt = String(secs(new Date()));
+      keep(); return r;
+    },
     signIn(password, name) { // no password: nobody else can see this copy
       name = name.trim().slice(0, 40);
       if (!name) return { error: 'Please type your name.' };
       data.props.people = JSON.stringify([...new Set([...JSON.parse(data.props.people || '[]'), name])]);
+      if (window.solo.waiting) { window.solo.merge(window.solo.waiting); window.solo.waiting = null; }
       keep();
       return { token: 'solo', name, state: app.state_() };
     },
@@ -1191,13 +1283,94 @@ for (const b of document.querySelectorAll('[data-tab]')) b.onclick = () => { tab
 for (const x of ['pointerdown', 'keydown']) addEventListener(x, () => { lastTouch = Date.now(); }, true);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { lastTouch = Date.now(); poll(); } });
 
+/* ---- Sending the list as a link (added by solo/build.js) ---- */
+const HOME = 'https://jbt125-coder.github.io/familyplan/';
+const flow = async (bytes, stream) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
+// The data sits after "#", a part of the address that browsers never send to the website.
+async function makeLink(extras) {
+  const bytes = await flow(new TextEncoder().encode(JSON.stringify(solo.pack(me, extras))), new CompressionStream('deflate-raw'));
+  let s = '';
+  for (const b of bytes) s += String.fromCharCode(b);
+  // The final "E" shows the link arrived whole, and keeps it from ending in punctuation.
+  return HOME + '#u=' + btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') + 'E';
+}
+async function readLink(text) {
+  const code = /#u=([\w-]+)E(?![\w-])/.exec(text);
+  if (!code) throw new Error('incomplete');
+  const raw = atob(code[1].replace(/-/g, '+').replace(/_/g, '/'));
+  const bytes = await flow(Uint8Array.from(raw, c => c.charCodeAt(0)), new DecompressionStream('deflate-raw'));
+  return solo.check(JSON.parse(new TextDecoder().decode(bytes)));
+}
+const BAD_LINK = "That link is incomplete or can't be read. Ask for it to be sent again.";
+const mergedText = r => r.changed ? 'Updated with ' + r.by + "'s latest changes." : 'You already have everything from ' + r.by + '.';
+
+/** Runs before the page starts. Someone new signs in first; then signIn adds the update. */
+async function takeLink() {
+  if (!location.hash.startsWith('#u=')) return '';
+  const text = location.hash;
+  history.replaceState(null, '', location.pathname + location.search);
+  let pack;
+  try { pack = await readLink(text); } catch { return BAD_LINK; }
+  if (token) return mergedText(solo.merge(pack));
+  solo.waiting = pack;
+  $('gate-text').textContent = pack.by + ' sent you the family checklist. Type your name to open it.';
+  return '';
+}
+addEventListener('hashchange', () => { if (location.hash.startsWith('#u=')) location.reload(); });
+
+function openShare() {
+  let link = '';
+  const extras = el('input', { id: 'd-extras', type: 'checkbox', checked: true, style: 'width:24px;height:24px;margin:0;flex:none', onchange: () => build() });
+  const send = el('button', { className: 'main', disabled: true }, navigator.share ? 'Text or send it' : 'Copy the link');
+  const copy = navigator.share ? el('button', { type: 'button', disabled: true, onclick: copyLink }, 'Copy') : '';
+  const size = el('p', { className: 'soft', style: 'margin-top:12px' });
+  async function build() {
+    link = ''; send.disabled = true; if (copy) copy.disabled = true;
+    const wanted = extras.checked;
+    try {
+      const made = await makeLink(wanted);
+      if (wanted !== extras.checked) return;
+      link = made;
+    } catch { return dialogError('This browser is too old to make the link. Update it and try again.'); }
+    send.disabled = false; if (copy) copy.disabled = false;
+    size.textContent = link.length > 4000 ? 'This link is long, so some texting apps may cut it off. Email is safer, or leave out the notes and contacts.' : '';
+  }
+  async function copyLink() {
+    try { await navigator.clipboard.writeText(link); $('dlg').close(); toast('Link copied. Paste it into a text message.'); }
+    catch { dialogError("Couldn't copy the link here. Try opening the checklist in Safari or Chrome."); }
+  }
+  openDialog([
+    el('h2', {}, 'Send my latest checklist'),
+    el('p', { className: 'details' }, 'Makes a link holding everything you have marked off, assigned, added or changed, plus the date of death. Whoever opens it sees your list as it is right now.'),
+    el('label', { className: 'row', style: 'flex-wrap:nowrap' }, extras, el('span', { style: 'margin:0' }, 'Include notes and contacts')),
+    el('p', { className: 'details' }, 'It does not update by itself, so send a new link after you make changes. Anyone who gets the link can read what is in it.'),
+    size,
+    el('div', { className: 'actions' }, send, copy, cancelButton()),
+  ], async () => {
+    if (!link) return 'One moment, the link is still being made.';
+    if (!navigator.share) { await copyLink(); return $('dlg').open ? $('d-error').textContent : ''; }
+    try { await navigator.share({ title: 'Family Checklist', url: link }); return ''; }
+    catch (e) { return e.name === 'AbortError' ? 'Not sent yet.' : "Sharing didn't work here. Tap Copy and paste the link into a text."; }
+  });
+  build();
+}
+$('share').onclick = $('share2').onclick = openShare;
+$('paste-go').onclick = async () => {
+  try {
+    const r = solo.merge(await readLink($('paste').value));
+    $('paste').value = ''; await poll(); toast(mergedText(r));
+  } catch { toast(BAD_LINK); }
+};
+
 /* ---- Start ---- */
 (async () => {
   me = store.get('name'); token = store.get('token');
-  if (!token) return signedOut();
+  const news = await takeLink();
+  if (!token) return signedOut(news);
   try {
     const r = await server('getState', token, -1);
     r.signedOut ? signedOut('Please sign in again.') : start(r.state);
+    if (news) toast(news);
   } catch {
     const saved = token;
     signedOut("Couldn't connect. Check your internet and reload the page.");

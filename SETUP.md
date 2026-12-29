@@ -1,7 +1,7 @@
 # Setting up the Family Checklist
 
 **Want to try it alone first?** On [`index.html`](index.html), click **Download raw file**, then open the downloaded file on a computer.
-It needs no Google setup and saves only in that browser. What you enter there does not carry over.
+It needs no Google setup, saves only in that browser, and can send your list to family as a link. What you enter there does not carry over to the family version.
 
 For the family version, one person does this once, on a computer. It takes a free Google account and about 10 steps.
 Everyone else only needs the link and the password.

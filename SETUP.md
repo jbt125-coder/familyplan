@@ -1,6 +1,6 @@
 # Setting up the Family Checklist
 
-**Want to try it alone first?** On [`solo/index.html`](solo/index.html), click **Download raw file**, then open the downloaded file on a computer.
+**Want to try it alone first?** On [`index.html`](index.html), click **Download raw file**, then open the downloaded file on a computer.
 It needs no Google setup and saves only in that browser. What you enter there does not carry over.
 
 For the family version, one person does this once, on a computer. It takes a free Google account and about 10 steps.

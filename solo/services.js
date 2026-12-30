@@ -95,7 +95,7 @@ window.google = (() => {
         }).filter(r => (r.n >= 0 || (r.f.title && r.f.section)) && r.f.title !== '' && r.f.section !== ''
           && (!('status' in r.f) || Object.hasOwn(app.STATUSES, r.f.status)) && app.validDue_(r.f.due)),
         notes: p.notes.slice(0, 2000).filter(r => app.validId_(r?.id) && (starter(r) || app.validId_(r.item))).map(r =>
-          ({ id: r.id, n: starter(r) ? r.n : -1, item: r.item, who: clean_(r.who, 40), at: at(r.at), text: clean_(r.text, LIMITS.text), deleted: r.deleted ? 'yes' : '', date: app.isDate_(r.date) ? r.date : '' })),
+          ({ id: r.id, n: starter(r) ? r.n : -1, item: r.item, who: clean_(r.who, 40), at: at(r.at), text: clean_(r.text, LIMITS.text), deleted: r.deleted ? 'yes' : '', date: r.date === 'none' || app.isDate_(r.date) ? r.date : '' })),
         contacts: p.contacts.slice(0, 500).filter(r => app.validId_(r?.id) && r.name).map(r => ({ id: r.id, at: at(r.at), f: fields(r, CONTACT) })),
       };
     },

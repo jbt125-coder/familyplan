@@ -192,6 +192,16 @@ const ACTIONS_ = {
     if (old) update_('Notes', old, { deleted: 'yes' });
     log_(who, board || extra ? (old ? 'changed' : 'added') + (board ? ' an upcoming event or note' : ' something completed') : 'added a note to ' + label_(item.data));
   },
+  /** Puts a note on another calendar day, or takes it off ('none'). A new copy replaces it, so other phones pick it up. */
+  moveNote: function (who, op) {
+    const row = find_('Notes', op.id);
+    if (!row) return 'That note could not be found.';
+    if (!validId_(op.newId) || !(op.date === 'none' || isDate_(op.date))) return 'Please choose a date.';
+    if (find_('Notes', op.newId)) return;
+    append_('Notes', [Object.assign({}, row.data, { id: op.newId, date: op.date, deleted: '' })]);
+    update_('Notes', row, { deleted: 'yes' });
+    log_(who, op.date === 'none' ? 'took a note off the calendar' : 'moved a note on the calendar');
+  },
   deleteNote: function (who, op) {
     const row = find_('Notes', op.id);
     if (!row) return 'That note could not be found.';

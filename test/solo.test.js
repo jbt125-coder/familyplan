@@ -22,7 +22,7 @@ test('solo trial works from one file and remembers changes', { timeout: 60000 },
   await p.reload(); await p.waitForSelector('text=Call the marina');
   assert.match(await p.innerText('#progress'), /^1 of/);
   // Long paragraphs make phones treat the page as an article and offer Reader view.
-  for (const tab of ['completed', 'contacts', 'grief', 'more', 'list']) {
+  for (const tab of ['calendar', 'completed', 'contacts', 'more', 'grief', 'list']) {
     await p.click(`[data-tab=${tab}]`);
     assert.equal(await p.evaluate(() => [...document.querySelectorAll('p, article, pre')].filter(x => x.textContent.length > 140).length), 0, tab);
     assert.equal(await p.locator('#grief details').count(), tab === 'grief' ? 5 : 0);
@@ -32,7 +32,7 @@ test('solo trial works from one file and remembers changes', { timeout: 60000 },
   await p.waitForSelector('.item'); assert.equal(await p.locator('.item').count(), count);
   for (const [width, height] of [[320, 568], [375, 667], [393, 852]]) {
     await p.setViewportSize({ width, height });
-    for (const tab of ['completed', 'contacts', 'grief', 'more', 'list']) {
+    for (const tab of ['calendar', 'completed', 'contacts', 'more', 'grief', 'list']) {
       await p.click(`[data-tab=${tab}]`);
       assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), tab + ' at ' + width);
     }

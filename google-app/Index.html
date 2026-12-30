@@ -76,6 +76,20 @@ main.wrap { padding-top: 16px; padding-bottom: 110px; }
 #board form { margin-top: 10px; } #board textarea { min-height: 48px; }
 #board .when { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: end; margin-top: 8px; }
 #board .when label { margin: 0; font-size: 15px; }
+.c-deadline { --hl: #ffb9ad; }
+#calendar .weekday { margin-top: 12px; } #calendar h3 { font-size: 16px; }
+.line { width: 100%; display: flex; gap: 10px; text-align: left; background: var(--hl); border: 0; margin-top: 6px; }
+.line strong { flex: none; min-width: 52px; }
+#calendar .month-bar { display: flex; align-items: center; justify-content: space-between; margin-top: 26px; border-top: 2px solid var(--deep); padding-top: 14px; }
+#calendar .month-bar h2 { margin: 0; } .month-bar button { width: 52px; font-size: 24px; padding: 0; }
+.grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: 10px; }
+.dow { text-align: center; color: var(--soft); font-size: 15px; }
+.day { position: relative; overflow: hidden; padding: 4px 0; min-height: 52px; border-radius: 8px; }
+.day .fill { position: absolute; inset: 0; display: flex; } .day .fill span { flex: 1; background: var(--hl); }
+.day .n { position: relative; display: block; } .day .marks { position: relative; display: block; height: 16px; font-size: 14px; line-height: 16px; font-weight: 700; }
+.day.today .n { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.day[aria-pressed=true] { outline: 3px solid var(--ink); outline-offset: -1px; }
+#cal-day { margin-top: 22px; scroll-margin-bottom: 90px; }
 #people { position: sticky; top: 52px; z-index: 1; background: #fff; border-bottom: 1px solid var(--line); margin: 0 -16px; padding: 10px 16px 8px; }
 #people .names, .swatches { display: flex; gap: 8px; }
 #people .names { overflow-x: auto; scrollbar-width: none; padding: 3px; margin: 0 -3px; }
@@ -88,7 +102,7 @@ main.wrap { padding-top: 16px; padding-bottom: 110px; }
 .swatches button[aria-pressed=true] { border-color: var(--ink); font-weight: 700; }
 .num { font-weight: 700; margin-right: 6px; }
 #add { position: fixed; right: max(16px, calc(50vw - 394px)); bottom: 20px; min-height: 54px; border-radius: 27px; padding: 0 24px; box-shadow: 0 3px 12px #0005; z-index: 2; }
-#more h2, #grief h2, #completed h2 { font-size: 20px; margin: 28px 0 8px; } #more h2:first-child, #grief h2:first-child, #completed h2:first-child { margin-top: 0; }
+#more h2, #grief h2, #completed h2, #calendar h2 { font-size: 20px; margin: 28px 0 8px; } #more h2:first-child, #grief h2:first-child, #completed h2:first-child, #calendar h2:first-child { margin-top: 0; }
 #grief .para + .para { margin-top: 10px; } #grief ul { margin: 0; padding-left: 22px; } #grief li { margin-bottom: 8px; }
 #grief summary { min-height: 48px; padding: 11px 0; cursor: pointer; font-weight: 700; } #grief details { border-bottom: 1px solid var(--line); padding-bottom: 4px; } #grief details .para { margin-bottom: 12px; }
 
@@ -152,9 +166,9 @@ dialog details { margin-top: 16px; } dialog summary { min-height: 44px; padding:
   </div></header>
   <nav><div class="wrap" role="tablist">
     <button role="tab" data-tab="list">Checklist</button>
+    <button role="tab" data-tab="calendar">Calendar</button>
     <button role="tab" data-tab="completed">Completed</button>
     <button role="tab" data-tab="contacts">Contacts</button>
-    <button role="tab" data-tab="grief">Grief</button>
     <button role="tab" data-tab="more">More</button>
   </div></nav>
   <main class="wrap">
@@ -181,12 +195,14 @@ dialog details { margin-top: 16px; } dialog summary { min-height: 44px; padding:
       <div class="row chips" id="filters"></div>
       <div id="sections"></div>
     </div>
+    <div id="calendar" hidden></div>
     <div id="completed" hidden></div>
     <div id="contacts" hidden></div>
     <div id="grief" hidden></div>
     <!-- Added to the page only while its tab is open, and without <div class="para"> tags: long paragraphs make
          phones offer or switch to Reader view, which hides the checklist's buttons. -->
     <template id="grief-text">
+      <button id="grief-back" style="margin-bottom:16px">‹ Back to More</button>
       <h2>There is no right way to grieve</h2>
       <div class="para">The five stages below are a well-known way to put words to grief. They are not steps to complete. You may feel some, all or none of them, in any order, and they can come back.</div>
       <div class="para">Psychiatrist Elisabeth Kübler-Ross described them after interviewing people who were dying. They were later applied to families. Researchers have since questioned how well they describe everyone's grief.</div>
@@ -231,6 +247,9 @@ dialog details { margin-top: 16px; } dialog summary { min-height: 44px; padding:
       </ul>
     </template>
     <div id="more" hidden>
+      <h2>Stages of grief</h2>
+      <p class="soft">What grief can feel like, what may help, and where to find support.</p>
+      <button data-tab="grief" style="margin-top:8px">Read about grief</button>
       <h2>People and colors</h2><div id="team"></div>
       <h2>Date of death</h2>
       <p class="soft">Used to work out due dates for everyone.</p>
@@ -275,7 +294,7 @@ function el(tag, attrs, ...kids) {
     else if (k in n && k !== 'list') n[k] = v;
     else n.setAttribute(k, v);
   }
-  n.append(...kids.flat().filter(x => x !== null && x !== undefined && x !== ''));
+  n.append(...kids.flat(Infinity).filter(x => x !== null && x !== undefined && x !== ''));
   return n;
 }
 const store = {
@@ -374,32 +393,242 @@ function render() {
   $('me').textContent = me;
   if (marking && !person(marking)) marking = '';
   if (document.activeElement !== $('dod')) $('dod').value = state.dateOfDeath;
-  for (const b of document.querySelectorAll('[data-tab]')) b.setAttribute('aria-selected', b.dataset.tab === tab);
-  for (const t of ['list', 'completed', 'contacts', 'grief', 'more']) $(t).hidden = t !== tab;
+  for (const b of document.querySelectorAll('nav [data-tab]')) b.setAttribute('aria-selected', b.dataset.tab === (tab === 'grief' ? 'more' : tab));
+  for (const t of ['list', 'calendar', 'completed', 'contacts', 'grief', 'more']) $(t).hidden = t !== tab;
   if (tab !== 'grief') $('grief').replaceChildren();
-  else if (!$('grief').firstChild) $('grief').append($('grief-text').content.cloneNode(true));
-  $('add').hidden = tab === 'grief' || tab === 'more';
+  else if (!$('grief').firstChild) { $('grief').append($('grief-text').content.cloneNode(true)); $('grief-back').onclick = () => { tab = 'more'; render(); scrollTo(0, 0); }; }
+  $('add').hidden = !['list', 'completed', 'contacts'].includes(tab);
   $('add').textContent = { contacts: '+ Add contact', completed: '+ Add completed' }[tab] || '+ Add item';
 
   // Redrawing replaces the buttons, so put keyboard focus back where it was.
   const focusKey = document.activeElement?.dataset?.key;
-  renderBoard(); renderPeople(); renderList(items); renderCompleted(items); renderContacts(); renderMore();
+  renderBoard(); renderCalendar(); renderPeople(); renderList(items); renderCompleted(items); renderContacts(); renderMore();
   if (focusKey) document.querySelector('[data-key="' + CSS.escape(focusKey) + '"]')?.focus({ preventScroll: true });
 }
 
 const BOARD = 'family-board';
 let editing = ''; // the note being changed in the box, if any
 function boardNotes() {
-  const today = iso(new Date()), rank = n => (!n.date ? 1 : n.date >= today ? 0 : 2);
+  const today = iso(new Date()), rank = n => (!n.date || n.date === 'none' ? 1 : n.date >= today ? 0 : 2);
   // Coming up first, then notes without a date, then what has passed.
   return state.notes.filter(n => n.itemId === BOARD).sort((a, b) => rank(a) - rank(b) || (rank(a) === 2 ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date)) || a.at.localeCompare(b.at));
 }
+/* ---- Reading dates and times out of notes ---- */
+// [calendar-parser]
+const readNote = (() => {
+  const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+  const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+  const M = '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\b\\.?';
+  const DAY = '(?:(next|last|this|on)\\s+)?(sunday|monday|tuesday|wednesday|thursday|friday|saturday)s?\\b';
+  // Short names are also ordinary words ("sat", "sun"), so they need a hint that a day is meant.
+  const SHORT = '(?:(next|last|this|on)\\s+(sun|mon|tues?|wed|thu(?:rs?)?|fri|sat)\\b|\\b(sun|mon|tues?|wed|thu(?:rs?)?|fri|sat)\\b(?=\\.?,?\\s+(?:at\\s+)?(?:\\d|noon)))\\.?';
+  const AP = '\\s*([ap])\\.?m\\b\\.?';
+  const DATES = [
+    ['ymd', '\\b(\\d{4})-(\\d{1,2})-(\\d{1,2})\\b'],
+    ['md', '\\b' + M + '\\s*(\\d{1,2})(?:st|nd|rd|th)?(?![\\d:]|\\s*[ap]\\.?m)(?:,?\\s+(20\\d\\d)\\b)?'],
+    ['dm', '\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?' + M + '(?!\\s*\\d{1,2}\\b)(?:,?\\s+(20\\d\\d)\\b)?'],
+    ['num', '(?<![\\d/])(\\d{1,2})/(\\d{1,2})(?:/(\\d{4}|\\d{2}))?(?![\\d/])(?!\\s+(?:of|hours?|the|price|inch|cup|off)\\b)'],
+    ['dash', '\\b(\\d{1,2})-(\\d{1,2})-(\\d{4})\\b'],
+    ['word', '\\b(today|tonight|tomorrow|yesterday)\\b'],
+    ['week', '\\b' + DAY], ['week', SHORT],
+    ['nth', '\\bthe\\s+(\\d{1,2})(?:st|nd|rd|th)\\b(?!\\s+(?:floor|street|st|ave|avenue|time|one))'],
+  ];
+  const TIMES = [
+    ['range', '\\b(\\d{1,2})(?::(\\d\\d))?(?:\\s*([ap])\\.?m\\.?)?\\s*(?:-|–|to)\\s*(\\d{1,2})(?::\\d\\d)?' + AP],
+    ['ampm', '\\b(\\d{1,2})(?::(\\d\\d))?' + AP],
+    ['clock', '\\b(\\d{1,2}):(\\d\\d)\\b'],
+    ['name', '\\b(noon|midnight)\\b'],
+    ['at', "\\bat\\s+(\\d{1,2})(?:\\s*o'?clock)?(?=\\s*(?:$|[\\n,;.!?)\u0001\u0002]|(?:on|with|for|and|to|in|about|sharp)\\b))"],
+  ];
+  const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const real = (y, m, d) => { const x = new Date(y, m, d); return m >= 0 && m < 12 && d > 0 && x.getDate() === d ? x : null; };
+  const plus = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+
+  /** base: the day the note was written. past: it describes something already finished. */
+  function toDate(kind, g, base, past) {
+    // With no year written, take the first match from two months back onward. For finished things, the latest one so far.
+    const guess = (m, d) => {
+      const all = [1, 0, -1].map(n => real(base.getFullYear() + n, m, d)).filter(Boolean);
+      return past ? all.find(x => x <= base) : all.reverse().find(x => x >= plus(base, -60));
+    };
+    const year = y => (y.length === 2 ? 2000 + +y : +y);
+    const month = s => MONTHS.indexOf(s.slice(0, 3).toLowerCase());
+    if (kind === 'ymd') return real(+g[0], g[1] - 1, +g[2]);
+    if (kind === 'md') return g[2] ? real(+g[2], month(g[0]), +g[1]) : guess(month(g[0]), +g[1]);
+    if (kind === 'dm') return g[2] ? real(+g[2], month(g[1]), +g[0]) : guess(month(g[1]), +g[0]);
+    if (kind === 'num' || kind === 'dash') return g[2] ? real(year(g[2]), g[0] - 1, +g[1]) : guess(g[0] - 1, +g[1]);
+    if (kind === 'word') return plus(base, { tomorrow: 1, yesterday: -1 }[g[0].toLowerCase()] || 0);
+    if (kind === 'nth') {
+      for (let n = 0; n < 12; n++) {
+        const x = real(base.getFullYear(), base.getMonth() + (past ? -n : n), 1), y = x || new Date(base.getFullYear(), base.getMonth() + (past ? -n : n), 1);
+        const z = real(y.getFullYear(), y.getMonth(), +g[0]);
+        if (z && (past ? z <= base : z >= base)) return z;
+      }
+      return null;
+    }
+    const how = (g[0] || '').toLowerCase(), day = DAYS.indexOf((g[1] || g[2]).slice(0, 3).toLowerCase());
+    const ahead = (day - base.getDay() + 6) % 7 + 1; // 1 to 7 days after writing
+    if (how === 'last') return plus(base, ahead - 7 || -7);
+    if (past) return plus(base, ahead % 7 ? ahead - 7 : 0);
+    return how === 'next' ? plus(base, 7 - base.getDay() + day) : plus(base, ahead);
+  }
+  function toTime(kind, g) {
+    if (kind === 'name') return g[0].toLowerCase() === 'noon' ? 720 : 0;
+    let h = +g[0];
+    const min = kind === 'at' ? 0 : +(g[1] || 0);
+    if (h > 23 || min > 59) return null;
+    let half = kind === 'ampm' ? g[2] : kind === 'range' ? g[2] || (h % 12 > g[3] % 12 ? (g[4].toLowerCase() === 'p' ? 'a' : 'p') : g[4]) : '';
+    if (half) { if (h > 12 || !h) return null; h = h % 12 + (half.toLowerCase() === 'p' ? 12 : 0); }
+    else if (h >= 1 && h <= 6) h += 12; // "at 2" means the afternoon
+    return h * 60 + min;
+  }
+  const EDGE = /^(?:on|at|by|from|for|the|and|is|to|around|about|before|until|due|-|–)$/i;
+  function shorten(text) {
+    let words = text.replace(/[\u0001\u0002]\d+\u0003/g, ' ').replace(/[()"]/g, ' ').split(/\s+/).map(w => w.replace(/^[,.;:!?–-]+|[,;:!?–-]+$|(?<!\b(?:Dr|Mr|Mrs|Ms|St))\.+$/g, '')).filter(Boolean);
+    while (words.length && EDGE.test(words[0])) words.shift();
+    words = words.slice(0, 5);
+    while (words.length > 1 && /^(?:on|at|by|from|for|the|and|is|to|with|of|a|an|in|his|her|our|my)$/i.test(words.at(-1))) words.pop();
+    return words.join(' ');
+  }
+
+  /** Returns [{ date: 'YYYY-MM-DD', time: minutes or null, words }]. A picked date wins over whatever the text says. */
+  return function readNote(text, written, picked, past) {
+    const base = new Date(written.getFullYear(), written.getMonth(), written.getDate());
+    const dates = [], times = [];
+    let marked = text.replace(/[\u0001-\u0003]/g, ' ');
+    // Swap each date and time for a marker, so the leftover words can be told apart from them.
+    for (const [kind, re] of DATES) marked = marked.replace(new RegExp(re, 'gi'), (all, ...g) => {
+      const d = toDate(kind, g, base, past);
+      return d ? '\u0001' + (dates.push({ date: ymd(d), weak: kind === 'week' }) - 1) + '\u0003' : all;
+    });
+    for (const [kind, re] of TIMES) marked = marked.replace(new RegExp(re, 'gi'), (all, ...g) => {
+      const m = toTime(kind, g);
+      return m === null ? all : '\u0002' + (times.push(m) - 1) + '\u0003';
+    });
+    // "Friday, Jan 5" is one date, and the exact one counts.
+    marked = marked.replace(/\u0001(\d+)\u0003([\s,(]*)\u0001(\d+)\u0003/g, (all, a, gap, b) =>
+      dates[a].weak && !dates[b].weak ? '\u0001' + b + '\u0003' : !dates[a].weak && dates[b].weak ? '\u0001' + a + '\u0003' : all);
+    const timeIn = s => { const m = /\u0002(\d+)\u0003/.exec(s); return m ? times[m[1]] : null; };
+    const firstTime = timeIn(marked), whole = shorten(marked) || shorten(text);
+    if (picked) return [{ date: picked, time: firstTime, words: whole }];
+
+    const found = [];
+    for (const part of marked.split(/[\n;]+|(?<!\b(?:Dr|Mr|Mrs|Ms|St))[.!?]+\s+(?=[A-Z\u0001\u0002])/)) {
+      const spots = [...part.matchAll(/\u0001(\d+)\u0003/g)];
+      const cuts = spots.map((s, i) => {
+        const after = part.slice(s.index, spots[i + 1]?.index), before = part.slice(i ? spots[i - 1].index : 0, s.index);
+        const own = spots.length > 1 ? shorten(after) || (i ? '' : shorten(before)) : '';
+        return { date: dates[s[1]].date, time: timeIn(after) ?? (i ? null : timeIn(before)), words: own || shorten(part) || whole };
+      });
+      found.push(...cuts);
+    }
+    if (found.length === 1 && found[0].time === null) found[0].time = firstTime;
+    const seen = new Set();
+    return found.filter(e => { const k = e.date + e.time; return !seen.has(k) && seen.add(k); });
+  };
+})();
+// [/calendar-parser]
+
+/* ---- Calendar ---- */
+let monthShown = '', dayShown = ''; // 'YYYY-MM' and 'YYYY-MM-DD'
+const clock = m => (m === null ? '' : (Math.floor(m / 60) % 12 || 12) + (m % 60 ? ':' + String(m % 60).padStart(2, '0') : '') + (m < 720 ? 'am' : 'pm'));
+const fiveWords = s => { const w = s.split(/\s+/); return w.slice(0, 5).join(' ') + (w.length > 5 ? '…' : ''); };
+const sundayOf = d => new Date(d.getFullYear(), d.getMonth(), d.getDate() - d.getDay());
+const longDay = s => (s === iso(new Date()) ? 'Today, ' : '') + local(s).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+
+function calendarEvents() {
+  const all = [], items = live(state.items), minutes = d => d.getHours() * 60 + d.getMinutes();
+  for (const n of state.notes) {
+    const item = items.find(i => i.id === n.itemId), extra = n.itemId === EXTRAS, at = new Date(n.at);
+    if ((!item && !extra && n.itemId !== BOARD) || n.date === 'none' || isNaN(at)) continue;
+    const found = readNote(n.text, at, n.date, extra);
+    // Finished things always show: on the day they mention, or else the day they were written down.
+    if (extra && !found.length) found.push({ date: iso(at), time: minutes(at), words: fiveWords(n.text) });
+    for (const e of found) all.push({ ...e, color: colorOf(n.who), who: n.who, note: n, item, done: extra });
+  }
+  for (const i of items) {
+    const at = new Date(i.doneAt);
+    if (i.status === 'done' && !isNaN(at)) all.push({ date: iso(at), time: minutes(at), words: fiveWords(i.title), color: colorOf(i.doneBy), who: i.doneBy, item: i, done: true });
+    else if (!finished(i) && i.kind === 'deadline' && !i.due && dueOf(i)) all.push({ date: dueOf(i), time: null, words: fiveWords(i.title), color: 'c-deadline', item: i, deadline: true });
+  }
+  return all.sort((a, b) => a.date.localeCompare(b.date) || (a.time ?? -1) - (b.time ?? -1));
+}
+function showDay(day) {
+  dayShown = day; monthShown = day.slice(0, 7); render();
+  $('cal-day').scrollIntoView({ block: 'nearest' });
+}
+const eventLine = e => el('button', { className: 'line ' + e.color, 'data-key': 'l-' + e.date + (e.note || e.item).id + e.time, onclick() { showDay(e.date); } },
+  el('strong', {}, (e.done ? '✓ ' : '') + (e.deadline ? 'Deadline' : clock(e.time))), el('span', {}, e.words));
+
+function renderCalendar() {
+  if (tab !== 'calendar') return $('calendar').replaceChildren();
+  const events = calendarEvents(), today = iso(new Date()), sunday = sundayOf(new Date());
+  const days = Array.from({ length: 7 }, (_, n) => iso(new Date(sunday.getFullYear(), sunday.getMonth(), sunday.getDate() + n)));
+  const week = events.filter(e => e.date >= days[0] && e.date <= days[6]), next = events.find(e => e.date > days[6] && !e.done);
+  const short = s => local(s).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  monthShown = monthShown || today.slice(0, 7);
+  const [y, m] = monthShown.split('-').map(Number), first = new Date(y, m - 1, 1);
+  const go = n => { monthShown = iso(new Date(y, m - 1 + n, 1)).slice(0, 7); render(); };
+
+  const cell = n => {
+    const day = iso(new Date(y, m - 1, n)), on = events.filter(e => e.date === day), colors = [...new Set(on.map(e => e.color))];
+    return el('button', { className: 'day' + (day === today ? ' today' : ''), 'data-key': 'day-' + day, 'aria-pressed': day === dayShown,
+      'aria-label': longDay(day) + (on.length ? ', ' + on.length + (on.length === 1 ? ' event' : ' events') : ''), onclick() { showDay(day); } },
+      el('span', { className: 'fill' }, colors.slice(0, 4).map(c => el('span', { className: c }))),
+      el('span', { className: 'n' }, String(n)),
+      el('span', { className: 'marks' }, (on.some(e => e.deadline) ? '!' : '') + (on.length && on.every(e => e.done) ? '✓' : '')));
+  };
+  const card = e => el('div', { className: 'card' },
+    el('h3', {}, (e.done ? '✓ ' : '') + (e.deadline ? 'Deadline' : clock(e.time) || 'Any time')),
+    e.note ? e.note.text : el('div', {}, el('span', { className: 'num' }, e.item.num), e.item.title),
+    e.note && e.item ? el('div', { className: 'soft' }, 'Note on ' + e.item.num + ' ' + e.item.title) : null,
+    e.who ? el('div', { className: 'row' }, e.done ? 'Completed by' : 'From', nameTag(e.who)) : null,
+    el('div', { className: 'row', style: 'margin-top:8px' },
+      e.item ? el('button', { 'data-key': 'co-' + e.item.id + (e.note?.id || ''), onclick() { openItem(e.item.id); } }, 'Open item') : null,
+      e.note ? el('button', { 'data-key': 'cm-' + e.note.id, onclick() { openMove(e); } }, 'Change date') : null));
+  const shown = events.filter(e => e.date === dayShown);
+
+  $('calendar').replaceChildren(
+    el('h2', {}, 'This week'), el('div', { className: 'soft' }, short(days[0]) + ' to ' + short(days[6])),
+    ...days.filter(d => week.some(e => e.date === d)).map(d => el('div', { className: 'weekday' }, el('h3', {}, longDay(d)), week.filter(e => e.date === d).map(eventLine))),
+    ...(week.length ? [] : [el('div', { style: 'padding:10px 0' }, 'Nothing scheduled this week.')]),
+    ...(next ? [el('div', { className: 'weekday' }, el('h3', { className: 'soft' }, 'After this week: ' + short(next.date)), eventLine(next))] : []),
+    el('div', { className: 'month-bar' },
+      el('button', { 'data-key': 'm-', 'aria-label': 'Previous month', onclick() { go(-1); } }, '‹'),
+      el('h2', { 'aria-live': 'polite' }, first.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })),
+      el('button', { 'data-key': 'm+', 'aria-label': 'Next month', onclick() { go(1); } }, '›')),
+    el('div', { className: 'grid' }, [...'SMTWTFS'].map(d => el('div', { className: 'dow', 'aria-hidden': 'true' }, d)),
+      Array.from({ length: first.getDay() }, () => el('div')), Array.from({ length: new Date(y, m, 0).getDate() }, (_, i) => cell(i + 1))),
+    el('div', { className: 'soft', style: 'margin-top:8px' }, 'Tap a colored day to read its notes. ✓ means everything that day is done, and ! is a deadline.'),
+    el('div', { id: 'cal-day' }, dayShown ? [el('h2', {}, longDay(dayShown)), shown.length ? shown.map(card) : el('div', { className: 'soft' }, 'Nothing on this day.')] : null),
+    ...(monthShown !== today.slice(0, 7) || (dayShown && dayShown !== today) ? [el('button', { 'data-key': 'm0', style: 'margin-top:14px', onclick() { showDay(today); } }, 'Go to today')] : []));
+}
+function openMove(e) {
+  const newNote = newId();
+  const move = date => save({ type: 'moveNote', id: e.note.id, newId: newNote, date });
+  openDialog([
+    el('h2', {}, 'Change the date'), el('div', { className: 'details' }, e.note.text),
+    field('Show it on', el('input', { id: 'd-move', type: 'date', value: e.date })),
+    el('div', { className: 'details soft' }, 'The time comes from the note, like "2pm".'),
+    el('div', { className: 'actions' }, el('button', { className: 'main' }, 'Save'), cancelButton(),
+      el('button', { type: 'button', className: 'danger', onclick: async () => {
+        if (await busy(() => move('none'))) { $('dlg').close(); toast('Taken off the calendar. The note is still in the list.'); }
+      } }, 'Take off')),
+  ], async () => {
+    const date = $('d-move').value;
+    if (!date) return 'Please choose a date.';
+    const problem = await move(date);
+    if (!problem) showDay(date);
+    return problem;
+  });
+}
+
 function renderBoard() {
   const today = iso(new Date());
   $('events').replaceChildren(...boardNotes().map(n => el('div', { className: 'event' + (n.date && n.date < today ? ' past' : '') },
-    n.date ? el('strong', {}, (n.date === today ? 'Today' : local(n.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })) + (n.date < today ? ' (past)' : '') + ': ') : null, n.text,
+    n.date && n.date !== 'none' ? el('strong', {}, (n.date === today ? 'Today' : local(n.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })) + (n.date < today ? ' (past)' : '') + ': ') : null, n.text,
     el('div', { className: 'row' }, nameTag(n.who),
-      el('button', { 'data-key': 'ee-' + n.id, 'aria-label': 'Edit: ' + n.text, onclick() { editing = n.id; $('b-text').value = n.text; $('b-date').value = n.date; boardForm(); $('b-text').focus(); } }, 'Edit'),
+      el('button', { 'data-key': 'ee-' + n.id, 'aria-label': 'Edit: ' + n.text, onclick() { editing = n.id; $('b-text').value = n.text; $('b-date').value = n.date === 'none' ? '' : n.date; boardForm(); $('b-text').focus(); } }, 'Edit'),
       el('button', { 'data-key': 'er-' + n.id, 'aria-label': 'Remove: ' + n.text, onclick: async () => {
         const problem = await save({ type: 'deleteNote', id: n.id });
         toast(problem || 'Removed.', ...(problem ? [] : ['Undo', async () => { const p = await save({ type: 'addNote', id: newId(), itemId: BOARD, text: n.text, date: n.date }); if (p) toast(p); }]));
@@ -743,7 +972,7 @@ function printList() {
   const items = live(state.items);
   $('printout').replaceChildren(el('h1', {}, 'Family Checklist'), el('p', {}, 'Printed ' + niceDate(iso(new Date()))),
     ...(boardNotes().length ? [el('h2', {}, 'Upcoming events and notes')] : []),
-    ...boardNotes().map(n => el('div', {}, (n.date ? niceDate(n.date) + ': ' : '') + n.text + ' (' + n.who + ')')),
+    ...boardNotes().map(n => el('div', {}, (n.date && n.date !== 'none' ? niceDate(n.date) + ': ' : '') + n.text + ' (' + n.who + ')')),
     ...[...new Set(items.map(i => i.section))].flatMap(s => [el('h2', {}, s), ...items.filter(i => i.section === s).map(i => el('div', {},
       (i.status === 'done' ? '☑ ' : i.status === 'na' ? '– ' : '☐ ') + i.num + '  ' + i.title + [i.status !== 'todo' && STATUS[i.status] + (i.doneBy ? ' by ' + i.doneBy + ', ' + niceTime(i.doneAt) : ''), i.assignee && 'for ' + i.assignee, !finished(i) && dueOf(i) && 'by ' + niceDate(dueOf(i))].filter(Boolean).map(x => ' · ' + x).join(''),
       state.notes.filter(n => n.itemId === i.id).map(n => el('p', { style: 'margin-left:16pt' }, n.who + ': ' + n.text))))]),

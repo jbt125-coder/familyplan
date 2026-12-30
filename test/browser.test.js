@@ -49,7 +49,7 @@ test('two people share the list', { timeout: 120000 }, async t => {
   await ann.click('[data-tab=more]'); await ann.click('#deleted button'); await ann.waitForSelector('text=Nothing has been deleted');
   await shot(ann, 'more');
 
-  await ann.click('[data-tab=grief]'); await ann.click('text=Bargaining');
+  await ann.click('nav [data-tab=more]'); await ann.click('[data-tab=grief]'); await ann.click('text=Bargaining');
   assert.equal(await ann.locator('#add').isVisible(), false);
   await ann.setViewportSize({ width: 320, height: 760 });
   assert.ok(await ann.evaluate(() => document.documentElement.scrollWidth <= innerWidth));

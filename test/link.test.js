@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path'), { chromium } = require('playwr
 const HOME = 'https://jbt125-coder.github.io/familyplan/';
 
 test('a link carries the latest list, and changes can come back', { timeout: 60000 }, async t => {
-  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'), errors = [];
+  const html = fs.readFileSync(path.join(__dirname, '..', 'app.html'), 'utf8'), errors = [];
   const browser = await chromium.launch(); t.after(() => browser.close());
   const phone = async () => {
     const c = await browser.newContext({ viewport: { width: 393, height: 852 } }); c.setDefaultTimeout(8000);

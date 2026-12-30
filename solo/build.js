@@ -1,4 +1,4 @@
-// Builds the trial page, index.html at the top of the project, from the real app, so the trial always matches it. Run: node solo/build.js
+// Builds the public page (index.html and app.html at the top of the project) from the real app, so the trial always matches it. Run: node solo/build.js
 const fs = require('fs'), path = require('path');
 const read = f => fs.readFileSync(path.join(__dirname, f), 'utf8');
 let html = read('../google-app/Index.html');
@@ -40,4 +40,40 @@ swap('<script>\n{', '<script>\n' + services + '</script>\n\n<script>\n{');
 swap('/* ---- Start ---- */', read('share.js') + '/* ---- Start ---- */');
 swap("  if (!token) return signedOut();", "  const news = await takeLink();\n  if (!token) return signedOut(news);");
 swap("r.signedOut ? signedOut('Please sign in again.') : start(r.state);", "r.signedOut ? signedOut('Please sign in again.') : start(r.state);\n    if (news) toast(news);");
-fs.writeFileSync(path.join(__dirname, '..', 'index.html'), html);
+const out = f => path.join(__dirname, '..', f);
+fs.writeFileSync(out('app.html'), html);
+
+// Safari's Reader view looks for text in the page it opened, and hides the app if it finds an article.
+// So the page people open has no text of its own: it only shows app.html in a full-screen frame.
+const version = require('crypto').createHash('sha256').update(html).digest('hex').slice(0, 10); // stops phones pairing old and new files
+fs.writeFileSync(out('index.html'), `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Made by solo/build.js. The checklist itself is in app.html. -->
+<title>Family Checklist</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-title" content="Checklist">
+<style>
+html, body { margin: 0; height: 100%; overflow: hidden; background: #fff; }
+iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; }
+</style>
+</head>
+<body>
+<script>
+// A list someone sent arrives after the "#". Hand it to the app, then clear it from the address.
+const take = () => {
+  const sent = location.hash.startsWith('#u=') ? location.hash : '';
+  if (sent) history.replaceState(null, '', location.pathname + location.search);
+  return sent;
+};
+const app = document.createElement('iframe');
+app.title = 'Family Checklist';
+app.allow = 'web-share; clipboard-write';
+app.src = 'app.html?v=${version}' + take();
+document.body.append(app);
+addEventListener('hashchange', () => { const sent = take(); if (sent) app.contentWindow.location.hash = sent; });
+</script>
+</body>
+</html>
+`);

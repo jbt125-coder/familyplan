@@ -1,12 +1,12 @@
 const test = require('node:test'), assert = require('node:assert/strict');
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const { chromium } = require('playwright');
-const page = path.join(__dirname, '..', 'index.html');
+const page = path.join(__dirname, '..', 'app.html');
 
 test('solo trial works from one file and remembers changes', { timeout: 60000 }, async t => {
   const before = fs.readFileSync(page, 'utf8');
   execFileSync('node', [path.join(__dirname, '..', 'solo', 'build.js')]);
-  assert.equal(fs.readFileSync(page, 'utf8'), before, 'index.html is out of date: run node solo/build.js');
+  assert.equal(fs.readFileSync(page, 'utf8'), before, 'app.html is out of date: run node solo/build.js');
   const browser = await chromium.launch(); t.after(() => browser.close());
   const p = await browser.newPage({ viewport: { width: 375, height: 760 } }), errors = [];
   p.on('pageerror', e => errors.push(String(e)));

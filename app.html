@@ -1,0 +1,1769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Made by solo/build.js. Edit google-app/ and rebuild instead of editing this file. -->
+<title>Family Checklist</title>
+<meta name="claude:search" content="A checklist for handling finances and paperwork after a father's death in Florida. Check off items, add new ones, set due dates, keep notes and contacts, read about the stages of grief, and send the latest list to family as a link. White page with a dark green header and tabs.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-title" content="Checklist">
+<base target="_blank">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root { color-scheme: light; --ink: #1c2b2a; --soft: #566664; --line: #d5dedc; --deep: #12433f; --tint: #e9f1ef; --due: #8a4b00; --late: #a3271d; }
+* { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html:has(dialog[open]) { overflow: hidden; }
+[hidden] { display: none !important; }
+body { margin: 0; background: #fff; color: var(--ink); font: 17px/1.5 'Atkinson Hyperlegible', system-ui, sans-serif; }
+h1, h2, h3, p { margin: 0; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button, summary, label, a { touch-action: manipulation; }
+button { cursor: pointer; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: #fff; padding: 8px 14px; }
+button.main { background: var(--deep); border-color: var(--deep); color: #fff; font-weight: 700; }
+button.danger { color: var(--late); }
+button:disabled { opacity: .55; cursor: default; }
+:focus-visible { outline: 3px solid #3f8f86; outline-offset: 2px; }
+input:not([type=checkbox]), select, textarea { width: 100%; min-height: 44px; border: 1px solid #8fa09d; border-radius: 8px; padding: 9px 12px; background: #fff; }
+input[type=date] { -webkit-appearance: none; appearance: none; text-align: left; }
+input::-webkit-date-and-time-value { text-align: left; }
+textarea { min-height: 88px; resize: vertical; }
+label { display: block; font-weight: 700; margin-top: 16px; }
+label > * { font-weight: 400; margin-top: 4px; }
+a { color: #0c5f57; }
+.wrap { max-width: 820px; margin: 0 auto; padding: 0 16px; }
+.soft { color: var(--soft); }
+.error { color: var(--late); font-weight: 700; margin-top: 12px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+#gate { min-height: 100vh; background: var(--deep); padding: 8vh 16px; }
+#gate form { background: #fff; max-width: 420px; margin: 0 auto; padding: 28px 24px; border-radius: 14px; }
+#gate h1 { font-size: 32px; line-height: 1.1; margin-bottom: 8px; }
+#gate .main { width: 100%; margin-top: 20px; }
+
+header { background: var(--deep); color: #fff; padding: 20px 0 16px; }
+header h1 { font-size: 30px; line-height: 1.1; }
+#bar { height: 10px; border-radius: 5px; background: #ffffff33; margin: 12px 0 6px; overflow: hidden; }
+#bar div { height: 100%; background: #f2c14e; }
+nav { position: sticky; top: 0; z-index: 2; background: #fff; border-bottom: 1px solid var(--line); }
+nav .wrap { display: flex; }
+nav button { flex: 1 1 auto; padding: 8px 4px; border: 0; border-radius: 0; border-bottom: 4px solid transparent; }
+nav button[aria-selected=true] { border-color: var(--deep); font-weight: 700; }
+main.wrap { padding-top: 16px; padding-bottom: 110px; }
+.notice { background: #fff4d6; border-radius: 10px; padding: 14px; margin-bottom: 14px; }
+.chips { margin: 10px 0 4px; }
+.chips button { border-radius: 22px; }
+.chips button[aria-pressed=true] { background: var(--deep); color: #fff; }
+
+.section > h2 button { width: 100%; display: flex; justify-content: space-between; gap: 12px; text-align: left; border: 0; border-radius: 0; background: var(--tint); font-size: 19px; font-weight: 700; margin-top: 18px; }
+.section h2 span { color: var(--soft); font-weight: 400; font-size: 16px; flex: none; }
+.item { display: grid; grid-template-columns: 48px minmax(0, 1fr) 44px; border-bottom: 1px solid var(--line); }
+.item label { margin: 0; display: grid; place-items: start center; padding-top: 14px; cursor: pointer; }
+.item input { width: 24px; height: 24px; margin: 0; accent-color: var(--deep); }
+.item button { border: 0; text-align: left; padding: 12px 8px; overflow-wrap: anywhere; }
+.item button.open { font-size: 24px; text-align: center; padding: 0; color: var(--soft); }
+.item .meta { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 15px; color: var(--soft); }
+.item.done .title { text-decoration: line-through; color: var(--soft); }
+.due { color: var(--due); font-weight: 700; } .late { color: var(--late); font-weight: 700; }
+.card { border-bottom: 1px solid var(--line); padding: 14px 0; overflow-wrap: anywhere; white-space: pre-line; }
+/* Each person's highlight color */
+.c-blue { --hl: #bfe3ff; } .c-yellow { --hl: #fff27a; } .c-purple { --hl: #dfcdff; } .c-green { --hl: #c4efbd; }
+.c-orange { --hl: #ffd0a0; } .c-pink { --hl: #ffc7dc; } .c-teal { --hl: #a9ebe1; } .c-gray { --hl: #dcdfe2; }
+.item[class*=c-] button, .item[class*=c-] { background: var(--hl); }
+.item[class*=c-] .meta, .item[class*=c-] .meta span { color: var(--ink); }
+.tag { background: var(--hl); color: var(--ink); border-radius: 6px; padding: 1px 8px; font-weight: 700; }
+#board { border: 2px solid var(--deep); border-radius: 10px; padding: 12px; margin: 14px 0 6px; }
+#board h2 { font-size: 18px; margin-bottom: 6px; }
+.event { border-bottom: 1px solid var(--line); padding: 6px 0; overflow-wrap: anywhere; white-space: pre-line; }
+.event .row { font-size: 15px; white-space: normal; }
+.event.past { color: var(--soft); }
+.event button { border: 0; background: none; padding: 0 6px; text-decoration: underline; }
+#board form { margin-top: 10px; } #board textarea { min-height: 48px; }
+#board .when { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: end; margin-top: 8px; }
+#board .when label { margin: 0; font-size: 15px; }
+#people { position: sticky; top: 52px; z-index: 1; background: #fff; border-bottom: 1px solid var(--line); margin: 0 -16px; padding: 10px 16px 8px; }
+#people .names, .swatches { display: flex; gap: 8px; }
+#people .names { overflow-x: auto; scrollbar-width: none; padding: 3px; margin: 0 -3px; }
+#people .names button { flex: none; border-radius: 22px; background: var(--hl, #fff); border: 2px solid transparent; }
+#people .names button:last-child { border-color: var(--line); }
+#people .names button[aria-pressed=true] { border-color: var(--ink); font-weight: 700; }
+#people p { font-size: 15px; margin-top: 4px; }
+.swatches { flex-wrap: wrap; margin-top: 6px; }
+.swatches button { background: var(--hl); border: 2px solid transparent; }
+.swatches button[aria-pressed=true] { border-color: var(--ink); font-weight: 700; }
+.num { font-weight: 700; margin-right: 6px; }
+#add { position: fixed; right: max(16px, calc(50vw - 394px)); bottom: 20px; min-height: 54px; border-radius: 27px; padding: 0 24px; box-shadow: 0 3px 12px #0005; z-index: 2; }
+#more h2, #grief h2, #completed h2 { font-size: 20px; margin: 28px 0 8px; } #more h2:first-child, #grief h2:first-child, #completed h2:first-child { margin-top: 0; }
+#grief .para + .para { margin-top: 10px; } #grief ul { margin: 0; padding-left: 22px; } #grief li { margin-bottom: 8px; }
+#grief summary { min-height: 48px; padding: 11px 0; cursor: pointer; font-weight: 700; } #grief details { border-bottom: 1px solid var(--line); padding-bottom: 4px; } #grief details .para { margin-bottom: 12px; }
+
+dialog { border: 0; border-radius: 14px; width: min(620px, calc(100vw - 20px)); max-height: calc(100dvh - 20px); padding: 20px; color: inherit; overflow-y: auto; }
+dialog::backdrop { background: #0b2422aa; }
+dialog h2 { font-size: 23px; line-height: 1.2; overflow-wrap: anywhere; }
+dialog .details { margin-top: 10px; white-space: pre-line; overflow-wrap: anywhere; }
+dialog details { margin-top: 16px; } dialog summary { min-height: 44px; padding: 10px 0; cursor: pointer; font-weight: 700; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 14px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; } .actions .danger { margin-left: auto; }
+.note { background: var(--tint); border-radius: 8px; padding: 10px 12px; margin-top: 8px; white-space: pre-line; overflow-wrap: anywhere; }
+.note button { border: 0; background: none; padding: 0; text-decoration: underline; font-size: 15px; }
+#toast { position: fixed; left: 16px; right: 16px; bottom: 86px; max-width: 480px; margin: 0 auto; background: var(--ink); color: #fff; border-radius: 10px; padding: 10px 14px; display: flex; gap: 12px; align-items: center; justify-content: space-between; z-index: 5; }
+#toast button { background: none; color: #fff; border-color: #fff8; }
+#printout { display: none; }
+/* Phones held upright: tabs within thumb reach, pop-ups as sheets from the bottom. */
+@media (max-width: 600px) {
+  #gate { padding: 24px 16px; }
+  header { padding: 14px 0 12px; } header h1 { font-size: 25px; }
+  #bar { margin: 8px 0 4px; }
+  nav { position: fixed; top: auto; bottom: 0; left: 0; right: 0; border: 0; border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+  nav .wrap { padding: 0 6px; }
+  #people { top: 0; }
+  nav button { flex: 1 1 auto; min-height: 56px; padding: 8px 2px; font-size: 14px; border: 0; border-top: 4px solid transparent; }
+  main.wrap { padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
+  .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 8px -16px 0; padding: 3px 16px; }
+  .chips button { flex: none; font-size: 16px; padding: 8px 14px; }
+  .item button { min-height: 56px; }
+  #add { bottom: calc(70px + env(safe-area-inset-bottom)); }
+  #toast { bottom: calc(134px + env(safe-area-inset-bottom)); }
+  dialog { width: 100%; max-width: 100%; max-height: 92vh; max-height: 92dvh; margin: auto 0 0; border-radius: 16px 16px 0 0; padding: 20px 16px 0; }
+  .actions { position: sticky; bottom: 0; background: #fff; border-top: 1px solid var(--line); margin: 18px -16px 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); }
+}
+@media print {
+  body > *:not(#printout) { display: none !important; }
+  #printout { display: block; font-size: 11pt; }
+  #printout h2 { font-size: 14pt; margin: 14pt 0 4pt; break-after: avoid; }
+  #printout div { break-inside: avoid; margin-bottom: 5pt; }
+}
+</style>
+</head>
+<body>
+<noscript><p style="padding:24px">This is only a preview, so the checklist can't run here. Please open its web link in Safari or Chrome.</p></noscript>
+
+<section id="gate" hidden>
+  <form id="signin">
+    <h1>Family Checklist</h1>
+    <p class="soft" id="gate-text">No password needed. What you enter stays on this device unless you send it to someone.</p>
+    <div id="gate-names" class="swatches"></div>
+    <label>Your name<input id="g-name" autocomplete="given-name" maxlength="40" required></label>
+    <input id="g-pass" type="hidden">
+    <p id="g-error" class="error" role="alert" hidden></p>
+    <button class="main">Open the checklist</button>
+  </form>
+</section>
+
+<div id="app" hidden>
+  <header><div class="wrap">
+    <h1>Family Checklist</h1>
+    <div id="bar"><div></div></div>
+    <p id="progress"></p>
+  </div></header>
+  <nav><div class="wrap" role="tablist">
+    <button role="tab" data-tab="list">Checklist</button>
+    <button role="tab" data-tab="completed">Completed</button>
+    <button role="tab" data-tab="contacts">Contacts</button>
+    <button role="tab" data-tab="grief">Grief</button>
+    <button role="tab" data-tab="more">More</button>
+  </div></nav>
+  <main class="wrap">
+    <div class="notice row"><span style="flex:1 1 180px">Saved only on this device.</span><button id="share" class="main">Send my latest</button></div>
+    <p id="offline" class="notice" role="status" hidden>Can't reach the list right now. What you see may be out of date. Trying again…</p>
+    <div id="list">
+      <div id="need-date" class="notice" hidden>
+        <p>Add the date of death to fill in the due dates.</p>
+        <button id="go-date" style="margin-top:8px">Add the date</button>
+      </div>
+      <section id="board">
+        <h2>Upcoming events and notes</h2>
+        <div id="events"></div>
+        <form id="board-form">
+          <textarea id="b-text" rows="1" maxlength="3000" placeholder="Write a note or event for everyone" aria-label="Write a note or event for everyone"></textarea>
+          <div id="b-when" class="when" hidden>
+            <label>Date (optional)<input id="b-date" type="date"></label>
+            <button type="button" id="b-cancel">Cancel</button>
+            <button class="main" id="b-save">Add</button>
+          </div>
+        </form>
+      </section>
+      <div id="people"></div>
+      <input id="search" style="margin-top:12px" type="search" placeholder="Search the checklist" aria-label="Search the checklist">
+      <div class="row chips" id="filters"></div>
+      <div id="sections"></div>
+    </div>
+    <div id="completed" hidden></div>
+    <div id="contacts" hidden></div>
+    <div id="grief" hidden></div>
+    <!-- Added to the page only while its tab is open, and without <div class="para"> tags: long paragraphs make
+         phones offer or switch to Reader view, which hides the checklist's buttons. -->
+    <template id="grief-text">
+      <h2>There is no right way to grieve</h2>
+      <div class="para">The five stages below are a well-known way to put words to grief. They are not steps to complete. You may feel some, all or none of them, in any order, and they can come back.</div>
+      <div class="para">Psychiatrist Elisabeth Kübler-Ross described them after interviewing people who were dying. They were later applied to families. Researchers have since questioned how well they describe everyone's grief.</div>
+      <h2>The five stages</h2>
+      <details><summary>Denial</summary>
+        <div class="para">The loss may not feel real. You might feel numb, or expect him to call or walk in.</div>
+        <div class="para"><strong>What may help:</strong> take one small task at a time, and let someone else handle calls for a day.</div></details>
+      <details><summary>Anger</summary>
+        <div class="para">You may be angry at doctors, family, yourself, or him for leaving. Paperwork and long hold times can set it off.</div>
+        <div class="para"><strong>What may help:</strong> say it out loud to someone safe, go for a walk, and hold off on sending heated messages.</div></details>
+      <details><summary>Bargaining</summary>
+        <div class="para">Your mind may replay "if only" and "what if". Guilt is common, even when nothing could have been done.</div>
+        <div class="para"><strong>What may help:</strong> talk the thoughts through with someone, or write them down.</div></details>
+      <details><summary>Depression</summary>
+        <div class="para">Deep sadness, tiredness, and trouble sleeping, eating or concentrating can settle in, sometimes after everyone else has gone home.</div>
+        <div class="para"><strong>What may help:</strong> regular meals and rest, company even when it's quiet, and a talk with a doctor if daily life feels unmanageable.</div></details>
+      <details><summary>Acceptance</summary>
+        <div class="para">This doesn't mean being okay with the loss or forgetting him. It means starting to live with it, with good days and hard days.</div>
+        <div class="para"><strong>What may help:</strong> keep traditions that matter, start new ones, and share stories about him.</div></details>
+      <h2>Grieving as a family</h2>
+      <ul>
+        <li>People in the same family often grieve differently. Someone who stays busy or doesn't cry may be hurting just as much.</li>
+        <li>Share the checklist. If a task feels too heavy, reassign it.</li>
+        <li>Check in on his spouse after the first few weeks, when visits and calls slow down.</li>
+        <li>Birthdays, holidays and anniversaries can be hard. Plan ahead for them together.</li>
+      </ul>
+      <h2>Finding support</h2>
+      <ul>
+        <li><strong>Hospice:</strong> if he was in hospice care, ask that hospice about grief support for the family. It is generally offered for about a year after the death. Some hospices welcome others in the community too.</li>
+        <li><strong>Counselor or doctor:</strong> ask for someone experienced with grief.</li>
+        <li><strong>Local groups:</strong> call 211 to ask about grief support groups near you, or ask a faith community or funeral home.</li>
+      </ul>
+      <h2>When to get more help</h2>
+      <div class="para">Talk with a professional if you feel hopeless, are drinking or using drugs more, or can't manage daily life. You don't have to wait. Intense grief that continues for a year or more can be a treatable condition called prolonged grief disorder.</div>
+      <div class="para notice" style="margin-top:14px"><strong>If you are thinking about suicide or need to talk right now,</strong> call or text <a href="tel:988">988</a>, any time, day or night. If someone is in immediate danger, call <a href="tel:911">911</a>.</div>
+      <h2>Read more</h2>
+      <ul>
+        <li><a href="https://health.osu.edu/health/mental-health/the-five-stages-of-grief" rel="noopener">What experts say about the five stages</a> (Ohio State University)</li>
+        <li><a href="https://www.ncbi.nlm.nih.gov/books/NBK507885/" rel="noopener">Where the stages came from, and their limits</a> (National Library of Medicine)</li>
+        <li><a href="https://newsinhealth.nih.gov/node/6321" rel="noopener">Coping with grief</a> (National Institutes of Health)</li>
+        <li><a href="https://www.psychiatry.org/patients-families/prolonged-grief-disorder" rel="noopener">Prolonged grief disorder</a> (American Psychiatric Association)</li>
+      </ul>
+    </template>
+    <div id="more" hidden>
+      <h2>People and colors</h2><div id="team"></div>
+      <h2>Date of death</h2>
+      <p class="soft">Used to work out due dates for everyone.</p>
+      <div class="row" style="margin-top:8px"><input id="dod" type="date" aria-label="Date of death" style="width:200px"><button id="save-dod" class="main">Save date</button></div>
+      <button id="print" hidden></button>
+      <h2>Share with family</h2>
+      <p class="soft">Text a link with your latest checklist. Family can send theirs back the same way.</p>
+      <button id="share2" class="main" style="margin-top:8px">Send my latest</button>
+      <label>Got a link? Tapping it normally adds the changes. If you use the Home Screen version, copy the link and paste it here instead.<input id="paste" autocomplete="off" placeholder="Paste the link"></label>
+      <button id="paste-go" style="margin-top:8px">Add those changes</button>
+      <h2>Keep private numbers out</h2>
+      <p>Anyone who has a link you sent can read what is in it. Don't add Social Security numbers, full account numbers or passwords.</p>
+      <h2>Good to know</h2>
+      <p>This list is a general guide for Florida, not legal or tax advice. Laws change, so confirm deadlines with an attorney or CPA.</p>
+      <h2>Recent changes</h2><div id="activity"></div>
+      <h2>Recently deleted</h2><div id="deleted"></div>
+      <h2>Signed in as <span id="me"></span></h2>
+      <button id="signout">Sign in with another name</button>
+      <h2>Start over</h2>
+      <p class="soft">Erases everything you entered in this list on this device.</p>
+      <button id="reset" class="danger" style="margin-top:8px" onclick="if (this.dataset.sure) soloReset(); else { this.dataset.sure = 1; this.textContent = 'Tap again to erase everything'; }">Erase and start over</button>
+    </div>
+  </main>
+  <button id="add" class="main">+ Add item</button>
+</div>
+
+<dialog id="dlg"><form id="dlg-form" novalidate></form></dialog>
+<div id="toast" role="status" hidden></div>
+<div id="printout"></div>
+
+<script>
+// Solo trial: runs Code.gs inside the page, with this browser's storage in place of Google.
+window.google = (() => {
+  const KEY = 'fc-solo-data';
+  let data = { sheets: {}, props: {} };
+  try { data = JSON.parse(localStorage.getItem(KEY)) || data; } catch {}
+  const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch {} };
+
+  const wrap = rows => ({
+    getLastRow: () => rows.length, getMaxRows: () => 1e6, setFrozenRows() {},
+    getDataRange: () => ({ getDisplayValues: () => rows.map(r => [...r]) }),
+    getRange(r, c, h, w) {
+      const range = {
+        setNumberFormat: () => range, setFontWeight: () => range,
+        setValues(v) { v.forEach((x, i) => { rows[r - 1 + i] = x.map(String); }); return range; },
+        getDisplayValues: () => rows.slice(r - 1, r - 1 + h).map(x => x.slice(c - 1, c - 1 + w)),
+      };
+      return range;
+    },
+  });
+  const book = {
+    getSheetByName: n => (data.sheets[n] ? wrap(data.sheets[n]) : null),
+    insertSheet: n => wrap(data.sheets[n] = []),
+  };
+  const props = {
+    getProperty: k => data.props[k] ?? null, getProperties: () => ({ ...data.props }),
+    setProperty(k, v) { data.props[k] = String(v); },
+  };
+  const app = (function (SpreadsheetApp, PropertiesService, LockService, Utilities) {
+/**
+ * Family Checklist: a shared, password-protected list stored in this Google Sheet.
+ *
+ * Every function whose name does NOT end in "_" can be called by any visitor to
+ * the web page, so each of those must check the token or be harmless without one.
+ *
+ * @OnlyCurrentDoc
+ */
+
+const TABLES = {
+  Items: ['id', 'section', 'title', 'details', 'link', 'status', 'assignee', 'due', 'rule', 'kind',
+    'createdBy', 'updatedBy', 'updatedAt', 'deleted', 'num', 'doneBy', 'doneAt', 'times'],
+  Notes: ['id', 'itemId', 'who', 'at', 'text', 'deleted', 'date'],
+  Contacts: ['id', 'name', 'role', 'phone', 'email', 'info', 'updatedBy', 'updatedAt', 'deleted'],
+  Activity: ['at', 'who', 'text'],
+};
+const STATUSES = { todo: 'To do', doing: 'In progress', waiting: 'Waiting', done: 'Done', na: "Doesn't apply" };
+// Parts of an item that remember separately when they last changed (the "times" column, in seconds).
+const TIMED = ['title', 'section', 'details', 'assignee', 'due', 'status', 'deleted'];
+const COLORS = ['blue', 'yellow', 'purple', 'green', 'orange', 'pink', 'teal', 'gray'];
+const BOARD = 'family-board'; // the itemId of notes in the box at the top of the list
+const LIMITS = {
+  doneBy: 40,
+  title: 200, section: 80, details: 3000, assignee: 40, text: 3000,
+  name: 100, role: 100, phone: 40, email: 120, info: 2000,
+};
+const MIN_PASSWORD = 8;
+const MAX_TRIES = 10;
+const LOCKOUT_SECONDS = 600;
+
+/* ---------- Web page ---------- */
+
+function doGet() {
+  return HtmlService.createHtmlOutputFromFile('Index')
+    .setTitle('Family Checklist')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
+
+/* ---------- Menu in the Google Sheet (owner only: getUi() fails on the web page) ---------- */
+
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('Family Checklist')
+    .addItem('Set up the checklist', 'setUp')
+    .addItem('Change the password', 'changePassword')
+    .addToUi();
+}
+
+function setUp() {
+  const ui = SpreadsheetApp.getUi();
+  if (props_().getProperty('hash')) {
+    ui.alert('The checklist is already set up. To pick a new password, use "Change the password".');
+    return;
+  }
+  if (!askForPassword_(ui)) return;
+  createTables_();
+  ui.alert('The checklist is ready. Next, go back to the setup guide and do the "Deploy" step.');
+}
+
+function changePassword() {
+  const ui = SpreadsheetApp.getUi();
+  if (askForPassword_(ui)) ui.alert('Password changed. Everyone will need to sign in again with the new one.');
+}
+
+function askForPassword_(ui) {
+  const answer = ui.prompt('Choose a family password',
+    'At least ' + MIN_PASSWORD + ' characters. Avoid names and birthdays.', ui.ButtonSet.OK_CANCEL);
+  if (answer.getSelectedButton() !== ui.Button.OK) return false;
+  const password = answer.getResponseText().trim();
+  if (password.length < MIN_PASSWORD) {
+    ui.alert('That password is too short, so nothing was changed. Please try again.');
+    return false;
+  }
+  savePassword_(password);
+  return true;
+}
+
+/** Someone typed directly in the Sheet: make open pages reload. */
+function onEdit() {
+  bumpRev_();
+}
+
+/* ---------- Called by the web page ---------- */
+
+function signIn(password, name) {
+  name = clean_(name, LIMITS.assignee);
+  if (!name) return { error: 'Please type your name.' };
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return { error: 'The list is busy. Please try again.' };
+  try {
+    const p = props_().getProperties();
+    if (!p.hash) return { error: 'The checklist has not been set up yet.' };
+    const cache = CacheService.getScriptCache();
+    const tries = Number(cache.get('tries') || 0);
+    if (tries >= MAX_TRIES) return { error: 'Too many wrong passwords. Please wait 10 minutes and try again.' };
+    if (hash_(String(password || '').trim(), p.salt) !== p.hash) {
+      cache.put('tries', String(tries + 1), LOCKOUT_SECONDS);
+      return { error: 'That password is not right. Please check it and try again.' };
+    }
+    cache.remove('tries');
+    migrate_();
+    name = ensurePerson_(name).name;
+    return { token: p.token, name: name, state: state_() };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function getState(token, rev) {
+  const p = props_().getProperties();
+  if (!allowed_(p, token)) return { signedOut: true };
+  return p.rev === String(rev) ? { same: true } : { state: state_() };
+}
+
+/** Every change goes through here, one at a time, so two people can't overwrite each other's rows. */
+function change(token, name, op) {
+  if (!allowed_(props_().getProperties(), token)) return { signedOut: true };
+  name = clean_(name, LIMITS.assignee) || 'Someone';
+  op = op || {};
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) return { error: 'The list is busy. Please try again.' };
+  try {
+    const action = Object.prototype.hasOwnProperty.call(ACTIONS_, op.type) && ACTIONS_[op.type];
+    if (!action) return { error: 'Unknown change.' };
+    const problem = action(name, op);
+    if (problem) return { error: problem };
+    SpreadsheetApp.flush();
+    bumpRev_();
+    return { state: state_() };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/* ---------- Changes ---------- */
+
+const ACTIONS_ = {
+  addItem: function (who, op) {
+    const f = pick_(op.fields, ['title', 'section', 'details', 'assignee', 'due']);
+    if (!f.title) return 'Please give the item a name.';
+    if (!validId_(op.id) || !validDue_(f.due)) return 'That item could not be added.';
+    if (find_('Items', op.id)) return; // a retry of an add that already worked
+    const item = Object.assign({ id: op.id, status: 'todo', createdBy: who, num: nextNumber_(read_('Items'), who) },
+      stamp_(who), f, { section: f.section || 'Other' });
+    item.times = touch_('', TIMED);
+    append_('Items', [item]);
+    log_(who, 'added ' + label_(item));
+  },
+  updateItem: function (who, op) {
+    const row = find_('Items', op.id);
+    if (!row) return 'That item could not be found.';
+    const f = pick_(op.fields, ['title', 'section', 'details', 'assignee', 'due', 'status', 'deleted', 'doneBy']);
+    if ('title' in f && !f.title) return 'Please give the item a name.';
+    if ('due' in f && !validDue_(f.due)) return 'That date is not valid.';
+    if ('status' in f && !STATUSES[f.status]) return 'That status is not valid.';
+    if ('deleted' in f) f.deleted = f.deleted ? 'yes' : '';
+    const note = clean_(op.note, LIMITS.text);
+    if (note && !validId_(op.noteId)) return 'That note could not be added.';
+    f.times = touch_(row.data.times, TIMED.filter(function (k) { return k in f; }));
+    if (f.status) {
+      const over = f.status === 'done' || f.status === 'na';
+      f.doneBy = over ? f.doneBy || who : '';
+      f.doneAt = over ? new Date().toISOString() : '';
+    } else {
+      delete f.doneBy;
+    }
+    update_('Items', row, Object.assign(f, stamp_(who)));
+    if (note && !find_('Notes', op.noteId)) {
+      append_('Notes', [{ id: op.noteId, itemId: op.id, who: f.doneBy || who, at: new Date().toISOString(), text: note }]);
+    }
+    const title = label_(Object.assign({}, row.data, f));
+    if ('deleted' in f) log_(who, (f.deleted ? 'deleted ' : 'restored ') + title);
+    else if ('status' in f) log_(who, 'marked ' + title + ' as ' + STATUSES[f.status].toLowerCase() +
+      (f.doneBy && f.doneBy !== who ? ', completed by ' + f.doneBy : ''));
+    else if (f.assignee && f.assignee !== row.data.assignee) log_(who, 'assigned ' + title + ' to ' + f.assignee);
+    else log_(who, 'edited ' + title);
+  },
+  addNote: function (who, op) {
+    const board = op.itemId === BOARD;
+    const item = board || find_('Items', op.itemId);
+    const text = clean_(op.text, LIMITS.text);
+    const date = board && op.date ? op.date : '';
+    if (date && !isDate_(date)) return 'That date is not valid.';
+    if (!item || !validId_(op.id)) return 'That item could not be found.';
+    if (!text) return 'Please type a note first.';
+    if (find_('Notes', op.id)) return;
+    append_('Notes', [{ id: op.id, itemId: op.itemId, who: who, at: new Date().toISOString(), text: text, date: date }]);
+    const old = board && op.replaces && find_('Notes', op.replaces); // editing = a new note in place of the old one
+    if (old) update_('Notes', old, { deleted: 'yes' });
+    log_(who, board ? (old ? 'changed' : 'added') + ' an upcoming event or note' : 'added a note to ' + label_(item.data));
+  },
+  deleteNote: function (who, op) {
+    const row = find_('Notes', op.id);
+    if (!row) return 'That note could not be found.';
+    update_('Notes', row, { deleted: 'yes' });
+    log_(who, 'removed a note');
+  },
+  saveContact: function (who, op) {
+    const f = pick_(op.fields, ['name', 'role', 'phone', 'email', 'info', 'deleted']);
+    if ('name' in f && !f.name) return 'Please give the contact a name.';
+    if ('deleted' in f) f.deleted = f.deleted ? 'yes' : '';
+    const row = find_('Contacts', op.id);
+    if (row) {
+      update_('Contacts', row, Object.assign(f, stamp_(who)));
+    } else {
+      if (!validId_(op.id) || !f.name) return 'Please give the contact a name.';
+      append_('Contacts', [Object.assign({ id: op.id }, f, stamp_(who))]);
+    }
+    const verb = 'deleted' in f ? (f.deleted ? 'deleted' : 'restored') : (row ? 'edited' : 'added');
+    log_(who, verb + ' the contact "' + (f.name || row.data.name) + '"');
+  },
+  savePerson: function (who, op) {
+    const name = clean_(op.name, LIMITS.assignee);
+    if (!name) return 'Please type a name.';
+    if (COLORS.indexOf(op.color) < 0) return 'Please choose a color.';
+    const people = people_();
+    const old = person_(people, name);
+    if (op.isNew && old && !old.deleted) return old.name + ' is already on the list.';
+    if (old) Object.assign(old, { name: op.isNew ? name : old.name, color: op.color, deleted: '', at: Math.max(secs_(), old.at + 1) });
+    else people.push({ name: name, color: op.color, tag: newTag_(people, name), at: secs_(), deleted: '' });
+    savePeople_(people);
+    log_(who, (op.isNew ? 'added ' : 'changed the color for ') + name);
+  },
+  removePerson: function (who, op) {
+    const people = people_();
+    const old = person_(people, op.name);
+    if (!old) return 'That person could not be found.';
+    Object.assign(old, { deleted: 'yes', at: Math.max(secs_(), old.at + 1) });
+    savePeople_(people);
+    log_(who, 'removed ' + old.name + ' from the names');
+  },
+  setDate: function (who, op) {
+    if (op.date !== '' && !isDate_(op.date)) return 'That date is not valid.';
+    props_().setProperty('dateOfDeath', op.date);
+    log_(who, op.date ? 'set the date of death' : 'cleared the date of death');
+  },
+};
+
+/* ---------- People, colors and item numbers ---------- */
+
+/** Everyone ever added: { name, color, tag, at, deleted }. "at" is 0 when the app picked the color itself. */
+function people_() {
+  return JSON.parse(props_().getProperty('people') || '[]').reduce(function (all, p) {
+    all.push(typeof p === 'string' ? { name: p, color: freeColor_(all), tag: newTag_(all, p), at: 0, deleted: '' } : p);
+    return all;
+  }, []);
+}
+
+function savePeople_(people) { props_().setProperty('people', JSON.stringify(people)); }
+
+function person_(people, name) {
+  const key = String(name || '').toLowerCase();
+  return people.filter(function (p) { return p.name.toLowerCase() === key; })[0];
+}
+
+function ensurePerson_(name) {
+  const people = people_();
+  let p = person_(people, name);
+  if (p && !p.deleted) return p;
+  if (p) {
+    p.deleted = '';
+    p.at = Math.max(secs_(), p.at + 1);
+  } else {
+    p = { name: name, color: freeColor_(people), tag: newTag_(people, name), at: 0, deleted: '' };
+    people.push(p);
+  }
+  savePeople_(people);
+  bumpRev_();
+  return p;
+}
+
+function freeColor_(people) {
+  const used = people.filter(function (p) { return !p.deleted; }).map(function (p) { return p.color; });
+  return COLORS.filter(function (c) { return used.indexOf(c) < 0; })[0] || COLORS[people.length % COLORS.length];
+}
+
+/** The letters after an added item's number: an initial, or more letters if that one is taken. */
+function newTag_(people, name) {
+  const used = people.map(function (p) { return p.tag; });
+  const letters = name.toUpperCase().replace(/[^A-Z0-9]/g, '') || 'X';
+  for (let n = 1; n <= letters.length; n++) {
+    if (used.indexOf(letters.slice(0, n)) < 0) return letters.slice(0, n);
+  }
+  let i = 2;
+  while (used.indexOf(letters + i) >= 0) i++;
+  return letters + i;
+}
+
+/** Counts deleted items too, so a number is never used twice. */
+function nextNumber_(items, name) {
+  const top = items.reduce(function (max, i) { return Math.max(max, parseInt(i.num, 10) || 0); }, 0);
+  return (top + 1) + '-' + ensurePerson_(name).tag;
+}
+
+function label_(item) { return '#' + item.num + ' "' + item.title + '"'; }
+
+function secs_(iso) { return Math.floor((iso ? new Date(iso) : new Date()).getTime() / 1000) || 0; }
+
+function times_(text) { try { return JSON.parse(text) || {}; } catch (e) { return {}; } }
+
+function touch_(old, fields) {
+  const times = times_(old);
+  fields.forEach(function (f) { times[f] = Math.max(secs_(), (times[f] || 0) + 1); });
+  return JSON.stringify(times);
+}
+
+/** Fills in what lists made by an earlier version don't have yet. */
+function migrate_() {
+  const items = read_('Items');
+  const starters = starterItems_();
+  items.forEach(function (item, i) {
+    if (item.num) return;
+    const base = starters[i] || {};
+    item.num = i < starters.length ? String(i + 1) : nextNumber_(items, item.createdBy || 'Someone');
+    if (item.updatedAt) {
+      const times = {};
+      TIMED.forEach(function (f) {
+        if (i >= starters.length || item[f] !== (f === 'status' ? 'todo' : base[f] || '')) times[f] = secs_(item.updatedAt);
+      });
+      item.times = JSON.stringify(times);
+      if (item.status === 'done' || item.status === 'na') {
+        item.doneBy = item.updatedBy;
+        item.doneAt = item.updatedAt;
+      }
+    }
+    if (item.assignee) ensurePerson_(item.assignee);
+    write_('Items', i + 2, [item]);
+  });
+  savePeople_(people_());
+}
+
+/* ---------- Reading and writing the Sheet ---------- */
+
+function state_() {
+  const p = props_().getProperties(); // read before the rows, so a later change is never missed
+  const live = function (r) { return !r.deleted; };
+  return {
+    rev: Number(p.rev || 0),
+    dateOfDeath: p.dateOfDeath || '',
+    people: people_().filter(live),
+    items: read_('Items'),
+    notes: read_('Notes').filter(live),
+    contacts: read_('Contacts'),
+    activity: recentActivity_(60),
+  };
+}
+
+function sheet_(name) {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(name);
+  if (!sheet) throw new Error('The "' + name + '" tab is missing from the Google Sheet.');
+  return sheet;
+}
+
+function createTables_() {
+  const book = SpreadsheetApp.getActiveSpreadsheet();
+  Object.keys(TABLES).forEach(function (name) {
+    if (book.getSheetByName(name)) return;
+    const cols = TABLES[name];
+    const sheet = book.insertSheet(name);
+    sheet.getRange(1, 1, 1, cols.length).setValues([cols]).setFontWeight('bold');
+    sheet.setFrozenRows(1);
+    if (name === 'Items') {
+      append_('Items', starterItems_().map(function (item, i) {
+        return Object.assign({ id: Utilities.getUuid(), status: 'todo', num: String(i + 1) }, item);
+      }));
+    }
+  });
+  bumpRev_();
+}
+
+function toRecord_(cols, row) {
+  const record = {};
+  cols.forEach(function (col, i) { record[col] = fromCell_(row[i]); });
+  return record;
+}
+
+function read_(name) {
+  const rows = sheet_(name).getDataRange().getDisplayValues();
+  return rows.slice(1).map(function (row) { return toRecord_(TABLES[name], row); })
+    .filter(function (r) { return r.id; });
+}
+
+function recentActivity_(count) {
+  const sheet = sheet_('Activity');
+  const last = sheet.getLastRow();
+  const n = Math.min(count, last - 1);
+  if (n < 1) return [];
+  return sheet.getRange(last - n + 1, 1, n, TABLES.Activity.length).getDisplayValues()
+    .map(function (row) { return toRecord_(TABLES.Activity, row); }).reverse();
+}
+
+function find_(name, id) {
+  if (!id) return null;
+  const rows = sheet_(name).getDataRange().getDisplayValues();
+  for (let i = 1; i < rows.length; i++) {
+    if (rows[i][0] === id) return { number: i + 1, data: toRecord_(TABLES[name], rows[i]) };
+  }
+  return null;
+}
+
+function write_(name, firstRow, records) {
+  const cols = TABLES[name];
+  const sheet = sheet_(name);
+  const missing = firstRow + records.length - 1 - sheet.getMaxRows();
+  if (missing > 0) sheet.insertRowsAfter(sheet.getMaxRows(), missing);
+  sheet.getRange(firstRow, 1, records.length, cols.length)
+    .setNumberFormat('@') // plain text, so Sheets doesn't reformat dates or phone numbers
+    .setValues(records.map(function (r) {
+      return cols.map(function (col) { return toCell_(r[col]); });
+    }));
+}
+
+function append_(name, records) { write_(name, sheet_(name).getLastRow() + 1, records); }
+
+function update_(name, row, fields) { write_(name, row.number, [Object.assign({}, row.data, fields)]); }
+
+function log_(who, text) { append_('Activity', [{ at: new Date().toISOString(), who: who, text: text }]); }
+
+/** Text such as "=1+1" would run as a formula. An invisible first character keeps it as text. */
+function toCell_(value) {
+  const s = value === undefined || value === null ? '' : String(value);
+  return /^[=+\-@']/.test(s) ? '\u200B' + s : s;
+}
+
+function fromCell_(value) { return String(value === undefined ? '' : value).replace(/^\u200B/, ''); }
+
+/* ---------- Small helpers ---------- */
+
+function props_() { return PropertiesService.getScriptProperties(); }
+
+function bumpRev_() {
+  props_().setProperty('rev', String(Number(props_().getProperty('rev') || 0) + 1));
+}
+
+function allowed_(p, token) { return Boolean(p.token) && typeof token === 'string' && token === p.token; }
+
+function savePassword_(password) {
+  const salt = Utilities.getUuid();
+  props_().setProperties({
+    salt: salt,
+    hash: hash_(password, salt),
+    token: Utilities.getUuid() + Utilities.getUuid(), // a new token signs everyone out
+  });
+}
+
+function hash_(password, salt) {
+  let bytes = Utilities.computeHmacSha256Signature(password, salt);
+  const key = Utilities.newBlob(salt).getBytes();
+  for (let i = 0; i < 200; i++) bytes = Utilities.computeHmacSha256Signature(bytes, key);
+  return Utilities.base64Encode(bytes);
+}
+
+function clean_(value, max) {
+  return String(value === undefined || value === null ? '' : value).trim().slice(0, max);
+}
+
+function pick_(fields, names) {
+  const out = {};
+  names.forEach(function (n) {
+    if (!fields || !Object.prototype.hasOwnProperty.call(fields, n)) return;
+    out[n] = n === 'deleted' ? Boolean(fields[n]) : clean_(fields[n], LIMITS[n] || 20);
+  });
+  return out;
+}
+
+function stamp_(who) { return { updatedBy: who, updatedAt: new Date().toISOString() }; }
+
+function validId_(id) { return typeof id === 'string' && /^[\w-]{8,64}$/.test(id); }
+
+function isDate_(s) {
+  if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const d = new Date(s + 'T00:00:00Z');
+  return !isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+}
+
+/** '' = use the item's own rule, 'none' = no date, otherwise YYYY-MM-DD. */
+function validDue_(s) { return !s || s === 'none' || isDate_(s); }
+
+/* ---------- Starter checklist ----------
+ * rule: when it's due, counted from the date of death (d = days, m = months, y = years,
+ *       tax = April 15 of the next year, mar1 = the next March 1).
+ * kind: 'deadline' for a real deadline; otherwise the date is only a suggestion.
+ */
+function starterItems_() {
+  const out = [];
+  let section = '';
+  const add = function (title, details, extra) {
+    out.push(Object.assign({ section: section, title: title, details: details }, extra));
+  };
+
+  section = 'First few days';
+  add('Look for the original will',
+    'Check home files, a safe, a safe deposit box, his email, and any attorney he used. Also ask the county clerk whether a will was already deposited. Keep the original intact: do not remove staples or write on it.',
+    { rule: 'd5' });
+  add('Deposit the original will with the clerk of court',
+    'Florida requires whoever holds the original will to deposit it with the clerk in the county handling the estate within 10 days of learning of the death. A copy does not count, and this does not open probate by itself. The date shown counts from the date of death to be safe. If it has passed, deposit the will right away. If there is no will, mark this "Doesn\'t apply".',
+    { rule: 'd10', kind: 'deadline', link: 'https://www.flsenate.gov/Laws/Statutes/2025/732.901' });
+  add('Order certified death certificates',
+    'The funeral home can usually order these. Many families get 8 to 12. Florida issues them with and without the cause of death: life insurers often want the version with it, while other offices often accept the version without it.',
+    { rule: 'd7', link: 'https://www.floridahealth.gov/certificates-records/death-certificates/' });
+  add('Look for prepaid funeral or burial arrangements',
+    'Check his papers for a prepaid funeral contract, cemetery plot or cremation plan before paying for new arrangements. Keep every funeral receipt, because the estate may be able to repay whoever paid.',
+    { rule: 'd3' });
+  add('Confirm Social Security was notified',
+    'The funeral home often reports the death, but confirm it by calling 1-800-772-1213. Social Security is not paid for the month of death, so leave any payment for that month or later in the bank, because it has to be returned.',
+    { rule: 'd7' });
+  add('Secure the home, vehicles, mail and valuables',
+    'Lock up the home and vehicles, collect spare keys, bring in or forward the mail, and put cash, jewelry, medications, firearms and documents somewhere safe. Arrange care for any pets.',
+    { rule: 'd3' });
+  add('Stop using his cards, accounts and power of attorney',
+    'A power of attorney ends at death. Do not use cards or accounts in his name alone, move money out of them, or give away belongings until it is clear who has legal authority.',
+    { rule: 'd3' });
+  add('Notify his employer or former employer',
+    'If he was working, ask about his final paycheck, unused vacation, life insurance, retirement plan and health coverage for his spouse.',
+    { rule: 'd7' });
+
+  section = 'Papers to find';
+  add('Look for a trust',
+    'Look for a trust document, deeds or accounts titled in the name of a trust, or letters from an attorney. If there is one, the person named as trustee has separate legal duties and should talk to an attorney.',
+    { rule: 'd14' });
+  add('Gather bank, investment and retirement statements',
+    'Collect recent statements and watch the mail and email for a few months. Last year\'s tax return is a good map of accounts, because it lists interest, dividends and pensions.',
+    { rule: 'd21' });
+  add('Gather insurance policies',
+    'Look for life, home, auto, boat, health and long-term care policies. Bank and card statements can reveal premium payments.',
+    { rule: 'd21' });
+  add('Gather deeds, titles and loan papers',
+    'Find the deed to the home, vehicle and boat titles, and mortgage or loan statements. How each one is titled decides whether it needs probate.',
+    { rule: 'd21' });
+  add('Gather personal records and recent tax returns',
+    'Birth certificate, marriage certificate, any divorce papers, and the last three years of tax returns. Do not type Social Security numbers into this app.',
+    { rule: 'd21' });
+  add('Keep his phone and email working for now',
+    'Security codes and bills may still go there. Keep his phone line active until all important accounts are handled.');
+
+  section = 'Money coming in';
+  add('Claim life insurance',
+    'Call each insurer for its claim form. Ask about coverage through his job, a union, a credit card, a bank or the mortgage. The free NAIC policy locator can search for policies you do not know about.',
+    { rule: 'd30', link: 'https://eapps.naic.org/life-policy-locator/' });
+  add('Ask about Social Security survivor benefits',
+    'A surviving spouse may qualify for monthly benefits. Call 1-800-772-1213 and ask what is available now versus later, since the timing can change the amount.',
+    { rule: 'd30' });
+  add('Apply for the $255 Social Security death payment',
+    'This one-time payment is for an eligible spouse or child. It is not always automatic, and you must apply within 2 years of the death.',
+    { rule: 'y2', kind: 'deadline', link: 'https://www.ssa.gov/personal-record/when-someone-dies/lump-sum-death-payment' });
+  add('Contact retirement plans and pensions',
+    'For each 401(k), IRA, pension and annuity, ask who the beneficiary is and what forms are needed. Ask about survivor pension payments and whether this year\'s required withdrawal was taken. Get tax advice before cashing anything out, because a spouse often has better options.',
+    { rule: 'd45' });
+  add('Handle joint and payable-on-death bank accounts',
+    'These usually pass directly to the other owner or the named beneficiary with a death certificate. Ask the bank what it needs.',
+    { rule: 'd30' });
+  add('Collect his final paycheck and any refunds',
+    'Include unused vacation, and refunds from insurance, subscriptions, deposits or memberships.',
+    { rule: 'd45' });
+  add('Search for unclaimed property',
+    'Florida\'s official site is free. Search other states where he lived too, and avoid anyone who charges a fee to do it.',
+    { rule: 'd90', link: 'https://www.fltreasurehunt.gov' });
+
+  section = 'Bills, debts and accounts';
+  add('List all bills and debts',
+    'Mortgage, cards, loans, medical bills, taxes and utilities. For each, note who owes it, the monthly amount and whether it is on autopay.',
+    { rule: 'd21' });
+  add('Do not pay his personal debts yet',
+    'His debts are normally paid from his estate, not by relatives. A co-signer or joint account holder may still owe, and a spouse should ask an attorney. Do not let a collector pressure anyone into paying or accepting responsibility.',
+    { link: 'https://consumer.ftc.gov/articles/debts-and-deceased-relatives' });
+  add('Keep essential bills current',
+    'Keep up the mortgage, home and auto insurance, utilities, property taxes and HOA dues. Keep a record of who paid what so they can ask to be repaid.',
+    { rule: 'd14' });
+  add('Notify banks and credit card companies',
+    'Ask them to close or freeze accounts in his name only. Before closing a bank account, check for deposits and automatic payments still using it.',
+    { rule: 'd30' });
+  add('Notify the three credit bureaus',
+    'Ask Equifax, Experian and TransUnion to mark his file as deceased, which helps prevent identity theft. Request a copy of his credit report too, because it can reveal unknown debts.',
+    { rule: 'd30' });
+  add('Cancel subscriptions, memberships and phone service',
+    'Look through recent statements for repeating charges. Leave the phone until last.',
+    { rule: 'd60' });
+  add('Handle online accounts',
+    'Email, photos, social media, shopping and payment apps. Save family photos before closing anything.',
+    { rule: 'd90' });
+  add('Handle Medicare and other health coverage',
+    'Social Security normally tells Medicare. Separately contact any drug, Advantage, supplement or employer plan, and ask about refunds.',
+    { rule: 'd30' });
+
+  section = 'The home';
+  add('Tell the homeowners insurance company',
+    'Ask what is needed to keep the home covered. If nobody will be living there, say so, because coverage can be limited for a vacant home.',
+    { rule: 'd14' });
+  add('Check how the home is titled',
+    'A home owned by both spouses usually passes to the surviving spouse. If it was in his name alone, talk to an attorney before selling, moving out or signing anything, because Florida homestead rules are strict.',
+    { rule: 'd30' });
+  add('Decide on the surviving spouse\'s homestead choice, if it applies',
+    'If the home was in his name alone, the surviving spouse may receive the right to live there for life, with his children owning the rest. The spouse can choose a one-half ownership share instead. That choice generally must be made within 6 months of the death and cannot be undone. Get legal advice well before the date.',
+    { rule: 'm6', kind: 'deadline', link: 'https://www.flsenate.gov/Laws/Statutes/2024/732.401' });
+  add('Contact the mortgage company',
+    'Ask what it needs to speak with the spouse or executor, and whether there was mortgage life insurance. Keep making payments.',
+    { rule: 'd30' });
+  add('Update the homestead property tax exemption',
+    'Call the county property appraiser. Ask whether the surviving spouse needs to file anything to keep the exemption, and whether a widow or widower exemption is available. March 1 is the usual yearly filing date.',
+    { rule: 'mar1' });
+  add('Get the home\'s value as of the date of death',
+    'Ask a CPA whether to get an appraisal. The date-of-death value can lower taxes if the home is later sold.',
+    { rule: 'd90' });
+
+  section = 'Vehicles and boats';
+  add('Update vehicle and boat insurance',
+    'Tell the insurer before anyone keeps driving. Ask who is covered and keep the policy active until the vehicle is transferred or sold.',
+    { rule: 'd14' });
+  add('Transfer vehicle titles',
+    'A surviving spouse can use Florida form HSMV 82152 with a certified death certificate to move the title into their name without a title fee. Registration fees may still apply. The county tax collector handles this and can explain other situations.',
+    { rule: 'd60', link: 'https://www.flhsmv.gov/pdf/forms/82152.pdf' });
+  add('Transfer or sell boats and trailers',
+    'Ask the county tax collector which forms are needed for the title and registration. Also notify any marina or storage facility.',
+    { rule: 'd90' });
+  add('Cancel his driver license, toll account and parking permits',
+    'Ask the tax collector\'s office about the license and any disabled parking permit. Close or transfer SunPass and request the balance.',
+    { rule: 'd60' });
+
+  section = 'Probate and legal';
+  add('Talk to a Florida probate attorney',
+    'Bring the will, death certificate, a list of assets with how each is titled, and a list of debts. Ask what needs probate, what it will cost, and what the surviving spouse is entitled to. Many offer a first consultation.',
+    { rule: 'd21' });
+  add('Confirm who will be in charge of the estate',
+    'Florida calls this person the personal representative. A will usually names them, but they have no authority until the court appoints them. Without a will, a surviving spouse has first preference.',
+    { rule: 'd30' });
+  add('Find out which kind of probate is needed, if any',
+    'Joint accounts and assets with a named beneficiary usually skip probate. On July 1, 2026, Florida raised the limit for its simpler process, summary administration, from $75,000 to $150,000. Ask the attorney whether it fits.',
+    { rule: 'd45', link: 'https://www.flsenate.gov/Committees/BillSummaries/2026/html/1337' });
+  add('If there is no will, learn who inherits',
+    'Florida law decides who inherits when there is no will. The shares depend on whether all of his children are also the surviving spouse\'s children, and on any children the spouse has from another relationship. Ask the attorney.',
+    { rule: 'd45' });
+  add('Ask about the surviving spouse\'s rights',
+    'Ask about the elective share, family allowance and exempt property. Each has its own deadline.',
+    { rule: 'd60' });
+  add('Handle the notice to creditors',
+    'In a formal probate, a notice is published and known creditors are notified. Most creditors then have about 3 months to file a claim. Ask the attorney when it is safe to pay debts and hand out property.');
+  add('Before turning down an inheritance, get advice',
+    'If someone may want an inheritance to pass to the next person instead, a tax-qualified disclaimer is generally due within 9 months, and they must not accept the property first.',
+    { rule: 'm9', kind: 'deadline' });
+
+  section = 'Taxes';
+  add('Choose a CPA or tax preparer',
+    'Find someone who has handled returns for people who have died and for estates.',
+    { rule: 'd60' });
+  add('File his final federal income tax return',
+    'It covers January 1 through the date of death. A surviving spouse can usually file jointly for that year. Also check whether the previous year\'s return was filed. Florida has no personal income tax.',
+    { rule: 'tax', kind: 'deadline', link: 'https://www.irs.gov/taxtopics/tc356' });
+  add('Ask whether the estate needs its own tax return',
+    'If the estate or a trust earns income after the death, it may need its own tax ID number and a Form 1041.',
+    { rule: 'd90' });
+  add('Ask about a federal estate tax return',
+    'Most estates owe no federal estate tax, and Florida has no estate or inheritance tax. A surviving spouse may still want to file Form 706 to keep his unused exemption, called portability. It is normally due 9 months after the death, though extra time may be available.',
+    { rule: 'm9', kind: 'deadline' });
+  add('Record investment values as of the date of death',
+    'Ask each brokerage for a date-of-death value and confirm that it updates the cost basis.',
+    { rule: 'd90' });
+
+  section = 'Looking after the surviving spouse';
+  add('Check health insurance',
+    'If the spouse was covered through his job, ask right away about COBRA, Marketplace and Medicare choices. The sign-up windows can be 60 days or less.',
+    { rule: 'd30' });
+  add('Make a new monthly budget',
+    'Compare income that will continue with regular bills. A household usually keeps only the larger of two Social Security benefits, not both.',
+    { rule: 'd60' });
+  add('Update beneficiaries, will and power of attorney',
+    'Update the spouse\'s own will, health care surrogate, power of attorney, and the beneficiaries on insurance, retirement and bank accounts.',
+    { rule: 'd120' });
+  add('Watch for scams',
+    'Families are often targeted after an obituary. Be wary of surprise debts, calls claiming to be from Social Security, and pressure to invest or sell. Check with another family member before paying.');
+  add('Wait on big decisions when you can',
+    'Selling the home, large gifts and new investments can usually wait. Grief support is available through hospices, faith groups and doctors.');
+
+  return out;
+}
+
+    return { getState, change, createTables_, state_, starterItems_, onEdit, clean_, validId_, validDue_, isDate_, secs_, times_, read_, write_, append_, migrate_,
+      people_, savePeople_, person_, ensurePerson_, newTag_, freeColor_, nextNumber_, TIMED, STATUSES, LIMITS, COLORS, BOARD };
+  })({ getActiveSpreadsheet: () => book, flush() {} }, { getScriptProperties: () => props },
+    { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) },
+    { getUuid: () => 'x' + Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('') });
+
+  if (!data.props.token) { data.props.token = 'solo'; app.createTables_(); }
+  app.migrate_(); keep();
+
+  /* Links hold only what changed. Starter items are known by their position in the list ("n"),
+     which works because rows are never removed. If the starter list in Code.gs is ever reordered,
+     raise VERSION and refuse older links, or they would be mixed up. */
+  const VERSION = 2; // 1 had a single time per item, and is still read
+  const { TIMED, LIMITS, clean_, secs_: secs } = app;
+  const toIso = n => new Date(n * 1000).toISOString();
+  const records = name => app.read_(name);
+  const starters = app.starterItems_().map((i, n) => ({ status: 'todo', num: String(n + 1), ...i }));
+  const CONTACT = ['name', 'role', 'phone', 'email', 'info', 'updatedBy', 'deleted'];
+  const put = (name, i, rec) => app.write_(name, i + 2, [rec]);
+  const filled = (rec, cols) => Object.fromEntries(cols.filter(c => rec[c]).map(c => [c, rec[c]]));
+  const numOk = s => /^\d{1,5}-[A-Z0-9]{1,45}$/.test(s);
+
+  window.solo = {
+    waiting: null,
+    people: () => app.people_().filter(p => !p.deleted),
+    pack(by, extras) {
+      const items = records('Items');
+      return {
+        v: VERSION, by, date: data.props.dateOfDeath || '', dateAt: Number(data.props.dateAt) || 0,
+        people: app.people_(),
+        items: items.map((r, n) => {
+          const t = app.times_(r.times);
+          if (!Object.keys(t).length) return null;
+          return {
+            ...(n < starters.length ? { n } : { id: r.id, num: r.num, by: r.createdBy }), t,
+            f: Object.fromEntries(Object.keys(t).map(k => [k, r[k]])),
+            ...(r.doneAt ? { doneBy: r.doneBy, doneAt: secs(r.doneAt) } : {}),
+          };
+        }).filter(Boolean),
+        notes: extras ? records('Notes').map(r => {
+          const n = items.findIndex(i => i.id === r.itemId);
+          return { id: r.id, ...(n >= 0 && n < starters.length ? { n } : { item: r.itemId }), who: r.who, at: secs(r.at), text: r.deleted ? '' : r.text, deleted: r.deleted, ...(r.date ? { date: r.date } : {}) };
+        }) : [],
+        contacts: extras ? records('Contacts').map(r => ({ id: r.id, at: secs(r.updatedAt), ...filled(r, CONTACT) })) : [],
+      };
+    },
+    /** A link can be written by anyone, so keep only known fields with sensible values. */
+    check(p) {
+      if (![1, VERSION].includes(p?.v) || ![p.items, p.notes, p.contacts].every(Array.isArray)) throw new Error('unreadable');
+      const now = secs(), at = x => Math.min(Math.max(Math.floor(Number(x)) || 0, 0), now);
+      const starter = r => Number.isInteger(r?.n) && r.n >= 0 && r.n < starters.length;
+      const fields = (r, cols) => Object.fromEntries(cols.filter(c => c in r).map(c =>
+        [c, c === 'deleted' ? (r[c] ? 'yes' : '') : clean_(r[c], LIMITS[c] || 40)]));
+      const by = clean_(p.by, 40) || 'Someone';
+      return {
+        by, date: app.isDate_(p.date) ? p.date : '', dateAt: at(p.dateAt),
+        people: (Array.isArray(p.people) ? p.people : []).slice(0, 50).map(x => ({ name: clean_(x?.name, 40), color: x?.color, tag: clean_(x?.tag, 45), at: at(x?.at), deleted: x?.deleted ? 'yes' : '' }))
+          .filter(x => x.name && app.COLORS.includes(x.color) && /^[A-Z0-9]+$/.test(x.tag)),
+        items: p.items.slice(0, 1000).filter(r => starter(r) || app.validId_(r?.id)).map(r => {
+          const old = p.v === 1, own = !starter(r);
+          const f = fields(old ? { ...(own ? { status: 'todo', section: 'Other' } : {}), ...r } : r.f || {}, TIMED);
+          const t = Object.fromEntries(Object.keys(f).map(k => [k, at(old ? r.at : r.t?.[k])]));
+          const over = f.status === 'done' || f.status === 'na';
+          return { n: own ? -1 : r.n, id: r.id, num: numOk(r.num) ? r.num : '', by: clean_(old ? r.createdBy : r.by, 40) || by, f, t,
+            doneBy: over ? clean_(old ? r.updatedBy : r.doneBy, 40) || by : '', doneAt: over ? at(old ? r.at : r.doneAt) : 0 };
+        }).filter(r => (r.n >= 0 || (r.f.title && r.f.section)) && r.f.title !== '' && r.f.section !== ''
+          && (!('status' in r.f) || Object.hasOwn(app.STATUSES, r.f.status)) && app.validDue_(r.f.due)),
+        notes: p.notes.slice(0, 2000).filter(r => app.validId_(r?.id) && (starter(r) || app.validId_(r.item))).map(r =>
+          ({ id: r.id, n: starter(r) ? r.n : -1, item: r.item, who: clean_(r.who, 40), at: at(r.at), text: clean_(r.text, LIMITS.text), deleted: r.deleted ? 'yes' : '', date: app.isDate_(r.date) ? r.date : '' })),
+        contacts: p.contacts.slice(0, 500).filter(r => app.validId_(r?.id) && r.name).map(r => ({ id: r.id, at: at(r.at), f: fields(r, CONTACT) })),
+      };
+    },
+    /** Each part of an item (done, who, date, name...) is compared on its own, and the newest wins. */
+    merge(p) {
+      let changed = mergePeople(p.people);
+      for (const r of p.items) {
+        const rows = records('Items');
+        let i = r.n >= 0 ? r.n : rows.findIndex(x => x.id === r.id);
+        const isNew = i < 0;
+        if (isNew) i = rows.length;
+        const item = isNew ? { id: r.id, status: 'todo', createdBy: r.by, num: r.num || app.nextNumber_(rows, r.by) } : rows[i];
+        const times = app.times_(item.times);
+        let differs = isNew;
+        for (const k of Object.keys(r.f)) {
+          const mine = times[k] || 0;
+          // On an exact tie both phones must pick the same answer, so the choice can't depend on whose phone it is.
+          if (r.t[k] < mine || (r.t[k] === mine && r.f[k] <= item[k])) continue;
+          if (item[k] !== r.f[k]) differs = true;
+          item[k] = r.f[k]; times[k] = r.t[k];
+          if (k === 'status') {
+            const doneAt = r.doneAt ? toIso(r.doneAt) : '';
+            item.doneBy = r.doneBy; item.doneAt = doneAt;
+          }
+          if (r.f[k] && k === 'assignee') app.ensurePerson_(r.f[k]);
+        }
+        if (!isNew && r.n < 0 && r.num && r.num !== item.num && parseInt(r.num, 10) <= parseInt(item.num, 10) && (parseInt(r.num, 10) < parseInt(item.num, 10) || r.num < item.num)) { item.num = r.num; differs = true; }
+        item.times = JSON.stringify(times);
+        if (differs) { item.updatedBy = p.by; item.updatedAt = toIso(Math.max(0, ...Object.values(times))); changed++; }
+        put('Items', i, item);
+      }
+      settleNumbers();
+      for (const r of p.notes) {
+        const rows = records('Notes'), i = rows.findIndex(x => x.id === r.id), items = records('Items');
+        const itemId = r.n >= 0 ? items[r.n].id : r.item;
+        if (i >= 0) { if (r.deleted && !rows[i].deleted) { put('Notes', i, { ...rows[i], deleted: 'yes' }); changed++; } continue; }
+        if (itemId !== app.BOARD && !items.some(x => x.id === itemId)) continue;
+        put('Notes', rows.length, { id: r.id, itemId, who: r.who, at: toIso(r.at), text: r.text, deleted: r.deleted, date: r.date });
+        if (!r.deleted) changed++;
+      }
+      for (const r of p.contacts) {
+        const rows = records('Contacts'), i = rows.findIndex(x => x.id === r.id), old = rows[i];
+        if (old && secs(old.updatedAt) >= r.at) continue;
+        put('Contacts', old ? i : rows.length, { id: r.id, ...r.f, updatedAt: toIso(r.at) });
+        changed++;
+      }
+      if (p.date && p.date !== data.props.dateOfDeath && (!data.props.dateOfDeath || p.dateAt > (Number(data.props.dateAt) || 0))) {
+        data.props.dateOfDeath = p.date; data.props.dateAt = String(p.dateAt); changed++;
+      }
+      if (changed) {
+        app.append_('Activity', [{ at: new Date().toISOString(), who: p.by, text: 'sent an updated checklist' }]);
+        app.onEdit();
+      }
+      keep();
+      return { changed, by: p.by };
+    },
+  };
+
+  function mergePeople(theirs) {
+    const all = app.people_();
+    let changed = 0;
+    for (const p of theirs) {
+      const old = app.person_(all, p.name);
+      if (!old) {
+        if (all.some(x => x.tag === p.tag)) p.tag = app.newTag_(all, p.name);
+        all.push({ ...p }); changed++;
+      } else if (p.at > old.at) {
+        if (old.color !== p.color || old.deleted !== p.deleted) changed++;
+        Object.assign(old, { name: p.name, color: p.color, deleted: p.deleted, at: p.at });
+      }
+    }
+    // A color the app picked by itself gives way to one somebody chose.
+    for (const p of all) if (!p.at && all.some(x => x !== p && !x.deleted && x.color === p.color)) p.color = app.freeColor_(all);
+    app.savePeople_(all);
+    return changed;
+  }
+  /** Two people can share an initial on different phones. The same item gives way on every phone. */
+  function settleNumbers() {
+    const seen = new Set();
+    records('Items').map((r, i) => ({ r, i })).sort((a, b) => a.i < starters.length || b.i < starters.length ? a.i - b.i : a.r.id < b.r.id ? -1 : 1).forEach(({ r, i }) => {
+      let num = r.num, k = 2;
+      while (seen.has(num)) num = r.num + k++;
+      seen.add(num);
+      if (num !== r.num) put('Items', i, { ...r, num });
+    });
+  }
+
+  const api = {
+    getState: app.getState,
+    change(...a) {
+      const r = app.change(...a);
+      if (a[2]?.type === 'setDate' && r.state) data.props.dateAt = String(secs());
+      keep(); return r;
+    },
+    signIn(password, name) { // no password: nobody else can see this copy
+      name = name.trim().slice(0, 40);
+      if (!name) return { error: 'Please type your name.' };
+      if (window.solo.waiting) { window.solo.merge(window.solo.waiting); window.solo.waiting = null; }
+      name = app.ensurePerson_(name).name;
+      keep();
+      return { token: 'solo', name, state: app.state_() };
+    },
+  };
+  window.soloReset = () => {
+    try { for (const k of [KEY, 'fc-token', 'fc-name']) localStorage.removeItem(k); } catch {}
+    location.reload();
+  };
+  return { script: { get run() {
+    let ok, bad;
+    const p = new Proxy({}, { get: (_, k) =>
+      k === 'withSuccessHandler' ? f => (ok = f, p) : k === 'withFailureHandler' ? f => (bad = f, p)
+        : (...a) => { setTimeout(() => { let r; try { r = api[k](...a); } catch (e) { return bad(e); } ok(JSON.parse(JSON.stringify(r))); }); } });
+    return p;
+  } } };
+})();
+</script>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const STATUS = { todo: 'To do', doing: 'In progress', waiting: 'Waiting on someone', done: 'Done', na: "Doesn't apply" };
+const FILTERS = { open: 'Still to do', mine: 'Mine', soon: 'Due soon' };
+const COLORS = { blue: 'Light blue', yellow: 'Yellow', purple: 'Light purple', green: 'Light green', orange: 'Orange', pink: 'Pink', teal: 'Teal', gray: 'Gray' };
+let marking = ''; // the name picked at the top: tapping items highlights them for this person
+let token = '', me = '', state = null, newest = null;
+let tab = 'list', filter = 'open', pending = 0, lastTouch = Date.now(), pollTimer = 0;
+const closed = new Set();
+
+/* ---- Helpers ---- */
+// Everything typed by people goes in as text, never as HTML.
+function el(tag, attrs, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+    else if (k in n && k !== 'list') n[k] = v;
+    else n.setAttribute(k, v);
+  }
+  n.append(...kids.flat().filter(x => x !== null && x !== undefined && x !== ''));
+  return n;
+}
+const store = {
+  get(k) { try { return localStorage.getItem('fc-' + k) || ''; } catch { return ''; } },
+  set(k, v) { try { v ? localStorage.setItem('fc-' + k, v) : localStorage.removeItem('fc-' + k); } catch {} },
+};
+const newId = () => 'x' + Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+const server = (fn, ...args) => new Promise((ok, bad) => google.script.run.withSuccessHandler(ok).withFailureHandler(bad)[fn](...args));
+
+const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const local = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const niceDate = s => local(s).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+const niceTime = s => { const d = new Date(s); return isNaN(d) ? '' : d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); };
+
+function dueOf(item) {
+  if (item.due === 'none') return '';
+  if (item.due) return item.due;
+  if (!item.rule || !state.dateOfDeath) return '';
+  const d = local(state.dateOfDeath), y = d.getFullYear();
+  if (item.rule === 'tax') return (y + 1) + '-04-15';
+  if (item.rule === 'mar1') return (iso(d) < y + '-03-01' ? y : y + 1) + '-03-01';
+  const n = Number(item.rule.slice(1));
+  if (item.rule[0] === 'd') { d.setDate(d.getDate() + n); return iso(d); }
+  const day = d.getDate();
+  d.setMonth(d.getMonth() + n * (item.rule[0] === 'y' ? 12 : 1));
+  if (d.getDate() !== day) d.setDate(0); // Aug 31 + 6 months = Feb 28
+  return iso(d);
+}
+const finished = i => i.status === 'done' || i.status === 'na';
+const dueSoon = i => { const d = dueOf(i); if (!d) return false; const t = new Date(); t.setDate(t.getDate() + 14); return d <= iso(t); };
+const person = name => state.people.find(p => p.name.toLowerCase() === (name || '').toLowerCase());
+const colorOf = name => 'c-' + (person(name)?.color || 'gray');
+const nameTag = name => el('span', { className: 'tag ' + colorOf(name) }, name);
+const live = rows => rows.filter(r => !r.deleted);
+
+let toastTimer = 0;
+function toast(text, ...buttons) { // buttons: label, action, label, action...
+  $('toast').replaceChildren(el('span', { style: 'flex:1' }, text));
+  for (let i = 0; i < buttons.length; i += 2) $('toast').append(el('button', { type: 'button', onclick() { $('toast').hidden = true; buttons[i + 1](); } }, buttons[i]));
+  $('toast').hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { $('toast').hidden = true; }, 7000);
+}
+
+/* ---- Talking to the Google Sheet ---- */
+function accept(s) {
+  if (s && (!newest || s.rev >= newest.rev)) newest = s;
+  // While a change is being saved, wait, so a tick doesn't flicker off and on.
+  if (!pending && newest && newest !== state) { state = newest; render(); }
+}
+function signedOut(message) {
+  token = ''; state = newest = null; clearTimeout(pollTimer);
+  store.set('token', '');
+  clearBoard();
+  if ($('dlg').open) $('dlg').close();
+  $('app').hidden = true; $('gate').hidden = false; $('toast').hidden = true;
+  $('g-name').value = me; $('g-pass').value = '';
+  $('g-error').textContent = message || ''; $('g-error').hidden = !message;
+}
+/** Returns '' if saved, otherwise the problem to show. */
+async function save(op) {
+  pending++;
+  let r;
+  try { r = await server('change', token, me, op); }
+  catch { r = { error: "That didn't save. Check your connection and try again." }; }
+  pending--;
+  if (r.signedOut) { signedOut('Please sign in again.'); return 'Please sign in again.'; }
+  accept(r.state);
+  return r.error || '';
+}
+async function poll() {
+  clearTimeout(pollTimer);
+  const asked = token;
+  if (!asked) return;
+  if (!document.hidden) {
+    try {
+      const r = await server('getState', asked, newest ? newest.rev : -1);
+      if (token !== asked) return;
+      if (r.signedOut) return signedOut('Please sign in again.');
+      $('offline').hidden = true;
+      accept(r.state);
+    } catch { if (token !== asked) return; $('offline').hidden = false; }
+  }
+  clearTimeout(pollTimer);
+  pollTimer = setTimeout(poll, Date.now() - lastTouch < 300000 ? 8000 : 30000);
+}
+
+/* ---- Drawing the page ---- */
+function render() {
+  if (!state) return;
+  const items = live(state.items), counted = items.filter(i => i.status !== 'na');
+  const done = counted.filter(i => i.status === 'done').length;
+  $('progress').textContent = done + ' of ' + counted.length + ' done';
+  $('bar').firstElementChild.style.width = (counted.length ? done / counted.length * 100 : 0) + '%';
+  $('need-date').hidden = !!state.dateOfDeath;
+  $('me').textContent = me;
+  if (marking && !person(marking)) marking = '';
+  if (document.activeElement !== $('dod')) $('dod').value = state.dateOfDeath;
+  for (const b of document.querySelectorAll('[data-tab]')) b.setAttribute('aria-selected', b.dataset.tab === tab);
+  for (const t of ['list', 'completed', 'contacts', 'grief', 'more']) $(t).hidden = t !== tab;
+  if (tab !== 'grief') $('grief').replaceChildren();
+  else if (!$('grief').firstChild) $('grief').append($('grief-text').content.cloneNode(true));
+  $('add').hidden = tab !== 'list' && tab !== 'contacts';
+  $('add').textContent = tab === 'contacts' ? '+ Add contact' : '+ Add item';
+
+  // Redrawing replaces the buttons, so put keyboard focus back where it was.
+  const focusKey = document.activeElement?.dataset?.key;
+  renderBoard(); renderPeople(); renderList(items); renderCompleted(items); renderContacts(); renderMore();
+  if (focusKey) document.querySelector('[data-key="' + CSS.escape(focusKey) + '"]')?.focus({ preventScroll: true });
+}
+
+const BOARD = 'family-board';
+let editing = ''; // the note being changed in the box, if any
+function boardNotes() {
+  const today = iso(new Date()), rank = n => (!n.date ? 1 : n.date >= today ? 0 : 2);
+  // Coming up first, then notes without a date, then what has passed.
+  return state.notes.filter(n => n.itemId === BOARD).sort((a, b) => rank(a) - rank(b) || (rank(a) === 2 ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date)) || a.at.localeCompare(b.at));
+}
+function renderBoard() {
+  const today = iso(new Date());
+  $('events').replaceChildren(...boardNotes().map(n => el('div', { className: 'event' + (n.date && n.date < today ? ' past' : '') },
+    n.date ? el('strong', {}, (n.date === today ? 'Today' : local(n.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })) + (n.date < today ? ' (past)' : '') + ': ') : null, n.text,
+    el('div', { className: 'row' }, nameTag(n.who),
+      el('button', { 'data-key': 'ee-' + n.id, 'aria-label': 'Edit: ' + n.text, onclick() { editing = n.id; $('b-text').value = n.text; $('b-date').value = n.date; boardForm(); $('b-text').focus(); } }, 'Edit'),
+      el('button', { 'data-key': 'er-' + n.id, 'aria-label': 'Remove: ' + n.text, onclick: async () => {
+        const problem = await save({ type: 'deleteNote', id: n.id });
+        toast(problem || 'Removed.', ...(problem ? [] : ['Undo', async () => { const p = await save({ type: 'addNote', id: newId(), itemId: BOARD, text: n.text, date: n.date }); if (p) toast(p); }]));
+      } }, 'Remove')))));
+}
+function boardForm() {
+  $('b-when').hidden = !editing && !$('b-text').value.trim();
+  $('b-save').textContent = editing ? 'Save' : 'Add';
+  $('b-text').style.height = 'auto';
+  $('b-text').style.height = Math.min($('b-text').scrollHeight + 2, 220) + 'px';
+}
+function clearBoard() { editing = ''; boardId = newId(); $('b-text').value = $('b-date').value = ''; boardForm(); }
+let boardId = newId();
+
+function renderPeople() {
+  const names = el('div', { className: 'names' }, state.people.map(p => el('button', { className: 'c-' + p.color, 'data-key': 'p-' + p.name, 'aria-pressed': p.name === marking,
+    onclick() { marking = marking === p.name ? '' : p.name; render(); } }, p.name)),
+    el('button', { 'data-key': 'p+', onclick() { openPerson(); } }, '+ Add person'));
+  const at = $('people').querySelector('.names')?.scrollLeft || 0;
+  $('people').replaceChildren(names, el('p', { className: 'soft', role: 'status' }, marking
+    ? 'Tap items to highlight them for ' + marking + '. Tap ' + marking + ' again to stop.'
+    : 'Tap a name, then tap the items that person will handle.'));
+  names.scrollLeft = at;
+}
+
+function renderCompleted(items) {
+  const newest = (a, b) => (b.doneAt || '').localeCompare(a.doneAt || '');
+  const card = i => el('div', { className: 'card' },
+    el('h3', {}, el('span', { className: 'num' }, i.num), i.title),
+    el('p', { className: 'row' }, i.status === 'done' ? 'Completed by' : 'Marked by', nameTag(i.doneBy || 'Someone'), el('span', { className: 'soft' }, niceTime(i.doneAt))),
+    state.notes.filter(n => n.itemId === i.id).map(n => el('div', { className: 'note' }, n.text, el('div', { className: 'soft' }, n.who + ', ' + niceTime(n.at)))),
+    el('div', { className: 'row', style: 'margin-top:8px' },
+      el('button', { 'data-key': 'o-' + i.id, onclick() { openItem(i.id); } }, 'Open'),
+      el('button', { 'data-key': 'b-' + i.id, onclick() { putBack(i); } }, 'Put back on the list')));
+  const done = items.filter(i => i.status === 'done').sort(newest), na = items.filter(i => i.status === 'na').sort(newest);
+  $('completed').replaceChildren(el('h2', {}, 'Completed (' + done.length + ')'),
+    ...(done.length ? done.map(card) : [el('p', { className: 'soft' }, 'Items you check off will show up here, with who finished them and when.')]),
+    ...(na.length ? [el('h2', {}, "Doesn't apply (" + na.length + ')'), ...na.map(card)] : []));
+}
+
+function renderList(items) {
+  $('filters').replaceChildren(...Object.entries(FILTERS).map(([k, name]) =>
+    el('button', { 'data-key': 'f-' + k, 'aria-pressed': k === filter, onclick() { filter = k; render(); } }, name)));
+  const q = $('search').value.trim().toLowerCase();
+  const show = i => {
+    if (q) return ['#' + i.num, i.title, i.details, i.assignee, i.section].join(' ').toLowerCase().includes(q);
+    if (finished(i)) return false;
+    if (filter === 'mine') return i.assignee.toLowerCase() === me.toLowerCase();
+    return filter === 'soon' ? dueSoon(i) : true;
+  };
+  const sections = [...new Set(items.map(i => i.section))].map(name => {
+    const all = items.filter(i => i.section === name), rows = all.filter(show);
+    if (!rows.length) return null;
+    const open = !!q || !closed.has(name);
+    return el('div', { className: 'section' },
+      el('h2', { style: 'font-size:inherit' }, el('button', { 'data-key': 's-' + name, 'aria-expanded': open, onclick() { closed.has(name) ? closed.delete(name) : closed.add(name); render(); } },
+        name, el('span', {}, all.filter(finished).length + ' of ' + all.length + (open ? '  ▾' : '  ▸')))),
+      open ? rows.map(itemRow) : null);
+  }).filter(Boolean);
+  const empty = q ? 'Nothing matches that search.' : { mine: 'Nothing is assigned to you right now.', soon: state.dateOfDeath ? 'Nothing is due in the next two weeks.' : 'Add the date of death to see what is due soon.' }[filter] || 'Everything here is taken care of.';
+  $('sections').replaceChildren(...(sections.length ? sections : [el('p', { className: 'soft', style: 'padding:24px 0' }, empty)]));
+}
+
+function dueLabel(item) {
+  const due = dueOf(item);
+  if (!due) return null;
+  if (finished(item)) return null;
+  const late = due < iso(new Date()), hard = item.kind === 'deadline' && !item.due;
+  return el('span', { className: !hard && !item.due ? '' : late ? 'late' : 'due' },
+    (hard ? (late ? 'Deadline passed ' : 'Deadline ') : item.due ? (late ? 'Was due ' : 'Due ') : 'Suggested by ') + niceDate(due));
+}
+function itemRow(item) {
+  const notes = state.notes.filter(n => n.itemId === item.id).length;
+  return el('div', { className: 'item ' + (finished(item) ? 'done' : item.assignee ? colorOf(item.assignee) : '') },
+    el('label', {}, el('input', { type: 'checkbox', checked: item.status === 'done', 'data-key': 'c-' + item.id, 'aria-label': 'Done: ' + item.title,
+      onclick(e) { e.preventDefault(); item.status === 'done' ? putBack(item) : complete(item); } })),
+    el('button', { 'data-key': 'i-' + item.id, onclick() { marking && !finished(item) ? highlight(item) : openItem(item.id); } },
+      el('div', { className: 'title' }, el('span', { className: 'num' }, item.num), item.title),
+      el('div', { className: 'meta' }, dueLabel(item),
+        item.status !== 'todo' ? el('span', {}, STATUS[item.status] + (item.status === 'done' && item.doneBy ? ' (' + item.doneBy + ')' : '')) : null,
+        item.assignee ? el('span', {}, 'For ' + item.assignee) : null,
+        notes ? el('span', {}, notes + (notes === 1 ? ' note' : ' notes')) : null)),
+    el('button', { className: 'open', 'data-key': 'd-' + item.id, 'aria-label': 'Open ' + item.title, onclick() { openItem(item.id); } }, '›'));
+}
+async function highlight(item) {
+  const before = item.assignee, next = before.toLowerCase() === marking.toLowerCase() ? '' : marking;
+  item.assignee = next; render();
+  const problem = await save({ type: 'updateItem', id: item.id, fields: { assignee: next } });
+  if (!problem) return;
+  if (state?.items.includes(item)) { item.assignee = before; render(); }
+  if (token) toast(problem);
+}
+/** One tap finishes an item. A note, or a different name, can be added from the message that follows. */
+async function complete(item) {
+  const before = { status: item.status, doneBy: item.doneBy, doneAt: item.doneAt };
+  Object.assign(item, { status: 'done', doneBy: marking || me, doneAt: new Date().toISOString() }); render();
+  const problem = await save({ type: 'updateItem', id: item.id, fields: { status: 'done', doneBy: item.doneBy } });
+  if (!problem) return toast('Moved to Completed.', 'Add note', () => openDone(state.items.find(i => i.id === item.id) || item), 'Undo', () => putBack(item));
+  if (state?.items.includes(item)) { Object.assign(item, before); render(); }
+  if (token) toast(problem);
+}
+async function putBack(item) { toast(await save({ type: 'updateItem', id: item.id, fields: { status: 'todo' } }) || 'Back on the list.'); }
+
+function renderContacts() {
+  const rows = live(state.contacts);
+  $('contacts').replaceChildren(
+    ...(rows.length ? rows.map(c => el('div', { className: 'card' },
+      el('h3', {}, c.name), c.role ? el('p', { className: 'soft' }, c.role) : null,
+      c.phone ? el('p', {}, el('a', { href: 'tel:' + c.phone.replace(/[^\d+,;*#]/g, '') }, c.phone)) : null,
+      c.email ? el('p', {}, el('a', { href: 'mailto:' + encodeURIComponent(c.email).replace('%40', '@') }, c.email)) : null,
+      c.info ? el('p', {}, c.info) : null,
+      el('button', { 'data-key': 'k-' + c.id, style: 'margin-top:8px', onclick() { openContact(c); } }, 'Edit')))
+    : [el('p', { className: 'soft', style: 'padding:16px 0' }, 'Keep everyone you deal with here: attorney, funeral home, banks, insurers, CPA.')]));
+}
+
+function renderMore() {
+  $('team').replaceChildren(...state.people.map(p => el('div', { className: 'card row' }, nameTag(p.name),
+    el('span', { className: 'soft', style: 'flex:1' }, COLORS[p.color] || ''), el('button', { 'data-key': 't-' + p.name, onclick() { openPerson(p); } }, 'Edit'))),
+    el('button', { style: 'margin-top:10px', onclick() { openPerson(); } }, '+ Add person'));
+  $('activity').replaceChildren(...(state.activity.length ? state.activity.slice(0, 20).map(a =>
+    el('div', { className: 'card' }, el('strong', {}, a.who), ' ' + a.text, el('div', { className: 'soft' }, niceTime(a.at)))) : [el('p', { className: 'soft' }, 'No changes yet.')]));
+  const gone = [...state.items.filter(r => r.deleted).map(r => ['updateItem', r, r.title]), ...state.contacts.filter(r => r.deleted).map(r => ['saveContact', r, r.name])];
+  $('deleted').replaceChildren(...(gone.length ? gone.map(([type, r, name]) =>
+    el('div', { className: 'card row' }, el('span', { style: 'flex:1' }, name), el('button', { 'data-key': 'r-' + r.id, onclick() { restore(type, r.id); } }, 'Restore'))) : [el('p', { className: 'soft' }, 'Nothing has been deleted.')]));
+}
+async function restore(type, id) { toast(await save({ type, id, fields: { deleted: false } }) || 'Restored.'); }
+
+/* ---- Pop-up forms ---- */
+let submitDialog = null;
+function openDialog(kids, onSubmit) {
+  submitDialog = onSubmit;
+  const error = el('p', { id: 'd-error', className: 'error', role: 'alert', hidden: true });
+  $('dlg-form').replaceChildren(...kids.slice(0, -1), error, kids.at(-1));
+  if (!$('dlg').open) $('dlg').showModal();
+  $('dlg').scrollTop = 0;
+}
+function dialogError(text) { if (!$('d-error')) return; $('d-error').textContent = text; $('d-error').hidden = !text; if (text) $('d-error').scrollIntoView({ block: 'center' }); }
+/** Runs a save with the form's buttons off, so a double tap can't send it twice. */
+async function busy(work) {
+  const buttons = [...$('dlg-form').querySelectorAll('button')];
+  buttons.forEach(b => { b.disabled = true; }); dialogError('');
+  let problem = '';
+  try { problem = await work(); } finally { buttons.forEach(b => { b.disabled = false; }); }
+  if (problem) dialogError(problem);
+  return !problem;
+}
+$('dlg-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (await busy(submitDialog)) $('dlg').close();
+});
+// Escape saves too, so nothing typed is lost by accident. Only "Cancel" throws changes away.
+$('dlg').addEventListener('cancel', e => { e.preventDefault(); $('dlg-form').requestSubmit(); });
+
+const field = (name, input) => el('label', {}, name, input);
+const cancelButton = () => el('button', { type: 'button', onclick() { $('dlg').close(); } }, 'Cancel');
+function sectionPicker(current) {
+  const names = [...new Set(live(state.items).map(i => i.section))];
+  const other = el('input', { id: 'd-other', maxLength: 80, placeholder: 'Name the new section', 'aria-label': 'New section name', hidden: true });
+  const pick = el('select', { id: 'd-section', onchange() { other.hidden = pick.value !== '+'; if (!other.hidden) other.focus(); } },
+    names.map(n => el('option', { value: n }, n)), el('option', { value: '+' }, 'New section…'));
+  pick.value = names.includes(current) ? current : names[0] || '+';
+  other.hidden = pick.value !== '+';
+  return [field('Section', pick), other];
+}
+const pickedSection = () => $('d-section').value === '+' ? $('d-other').value.trim() || 'Other' : $('d-section').value;
+
+function whoPicker(id, current, none) {
+  const names = state.people.map(p => p.name), known = person(current)?.name || current;
+  if (known && !names.includes(known)) names.push(known);
+  const pick = el('select', { id }, none ? el('option', { value: '' }, none) : null, names.map(n => el('option', { value: n }, n)));
+  pick.value = known || '';
+  return pick;
+}
+
+function openDone(item) {
+  const noteId = newId();
+  openDialog([
+    el('h2', {}, 'Add to this completed item'),
+    el('p', { className: 'details' }, item.num + '  ' + item.title),
+    field('Completed by', whoPicker('d-by', item.doneBy || marking || me)),
+    field('Note (optional)', el('textarea', { id: 'd-note', maxLength: 3000, placeholder: 'Confirmation number, who you spoke with, what is next' })),
+    el('div', { className: 'actions' }, el('button', { className: 'main' }, 'Save'), cancelButton()),
+  ], async () => {
+    const problem = await save({ type: 'updateItem', id: item.id, fields: { status: 'done', doneBy: $('d-by').value }, note: $('d-note').value, noteId });
+    if (!problem) toast('Saved with the completed item.');
+    return problem;
+  });
+  $('d-note').focus();
+}
+
+function openPerson(p) {
+  const taken = state.people.filter(x => x !== p).map(x => x.color), free = Object.keys(COLORS).filter(c => !taken.includes(c));
+  let color = p ? p.color : free[0] || 'blue';
+  const swatches = el('div', { className: 'swatches', role: 'group', 'aria-label': 'Highlight color' });
+  const draw = () => swatches.replaceChildren(...Object.entries(COLORS).filter(([c]) => !free.length || free.includes(c) || c === color)
+    .map(([c, name]) => el('button', { type: 'button', className: 'c-' + c, 'aria-pressed': c === color, onclick() { color = c; draw(); swatches.querySelector('[aria-pressed=true]').focus(); } }, name)));
+  draw();
+  openDialog([
+    el('h2', {}, p ? p.name : 'Add a person'),
+    p ? null : field('Name', el('input', { id: 'd-name', maxLength: 40, autocomplete: 'off' })),
+    el('p', { style: 'font-weight:700;margin-top:16px' }, 'Highlight color'), swatches,
+    el('div', { className: 'actions' }, el('button', { className: 'main' }, 'Save'), cancelButton(),
+      p && p.name.toLowerCase() !== me.toLowerCase() ? el('button', { type: 'button', className: 'danger', onclick: async () => {
+        if (!await busy(() => save({ type: 'removePerson', name: p.name }))) return;
+        $('dlg').close(); toast('Removed. Items keep their name.', 'Undo', async () => { toast(await save({ type: 'savePerson', name: p.name, color: p.color, isNew: true }) || 'Restored.'); });
+      } }, 'Remove') : ''),
+  ].filter(Boolean), () => save({ type: 'savePerson', name: p ? p.name : $('d-name').value, color, isNew: !p }));
+  if (!p) $('d-name').focus();
+}
+
+function openAdd() {
+  const id = newId();
+  openDialog([
+    el('h2', {}, 'Add an item'),
+    field('What needs to be done?', el('input', { id: 'd-title', maxLength: 200 })),
+    ...sectionPicker(''),
+    field('Details (optional)', el('textarea', { id: 'd-details', maxLength: 3000 })),
+    el('div', { className: 'two' },
+      field('Who will do it?', whoPicker('d-who', marking, 'Nobody yet')),
+      field('Due date', el('input', { id: 'd-due', type: 'date' }))),
+    el('div', { className: 'actions' }, el('button', { className: 'main' }, 'Add item'), cancelButton()),
+  ], async () => {
+    if (!$('d-title').value.trim()) return 'Please type what needs to be done.';
+    const section = pickedSection();
+    const problem = await save({ type: 'addItem', id, fields: { title: $('d-title').value, section, details: $('d-details').value, assignee: $('d-who').value, due: $('d-due').value } });
+    if (!problem) {
+      closed.delete(section); $('search').value = '';
+      filter = 'open';
+      render(); toast('Added.');
+    }
+    return problem;
+  });
+  $('d-title').focus();
+}
+
+function openItem(id) {
+  const item = { ...state.items.find(i => i.id === id) }, shownDue = dueOf(item);
+  let noteId = newId();
+  const notes = el('div');
+  const drawNotes = () => {
+    const rows = state.notes.filter(n => n.itemId === id);
+    notes.replaceChildren(...rows.map(n => el('div', { className: 'note' }, n.text,
+      el('div', { className: 'soft row' }, n.who + ', ' + niceTime(n.at),
+        el('button', { type: 'button', onclick: async () => { if (await busy(() => save({ type: 'deleteNote', id: n.id }))) drawNotes(); } }, 'Remove')))));
+  };
+  drawNotes();
+  const status = el('select', { id: 'd-status' }, Object.entries(STATUS).map(([k, v]) => el('option', { value: k }, v)));
+  status.value = item.status;
+  openDialog([
+    el('h2', {}, el('span', { className: 'num' }, item.num), item.title),
+    item.doneAt ? el('p', { className: 'row', style: 'margin-top:8px' }, item.status === 'done' ? 'Completed by' : 'Marked by', nameTag(item.doneBy), niceTime(item.doneAt)) : null,
+    item.details ? el('div', { className: 'details' }, item.details) : null,
+    /^https:\/\//.test(item.link) ? el('p', { style: 'margin-top:10px' }, el('a', { href: item.link, target: '_blank', rel: 'noopener' }, 'Open the official page')) : null,
+    el('div', { className: 'two' }, field('Status', status),
+      field('Who will do it?', whoPicker('d-who', item.assignee, 'Nobody yet')),
+      field('Due date', el('input', { id: 'd-due', type: 'date', value: shownDue }))),
+    el('h3', { style: 'margin-top:20px' }, 'Notes'), notes,
+    el('textarea', { id: 'd-note', maxLength: 3000, placeholder: 'Add a note: who you called, what they said, what is next', 'aria-label': 'Add a note', style: 'margin-top:8px' }),
+    el('details', {}, el('summary', {}, 'Edit the name, details or section'),
+      field('Name', el('input', { id: 'd-title', maxLength: 200, value: item.title })),
+      field('Details', el('textarea', { id: 'd-details', maxLength: 3000, value: item.details })),
+      ...sectionPicker(item.section)),
+    el('div', { className: 'actions' }, el('button', { className: 'main' }, 'Save'), cancelButton(),
+      el('button', { type: 'button', className: 'danger', onclick: async () => {
+        if (!await busy(() => save({ type: 'updateItem', id, fields: { deleted: true } }))) return;
+        $('dlg').close(); toast('Deleted.', 'Undo', () => restore('updateItem', id));
+      } }, 'Delete')),
+  ].filter(Boolean), async () => {
+    // Send only what this person changed, so it can't undo someone else's edit.
+    const now = { status: status.value, assignee: $('d-who').value.trim(), title: $('d-title').value.trim(), details: $('d-details').value.trim(), section: pickedSection() };
+    const fields = {};
+    for (const k in now) if (now[k] !== item[k]) fields[k] = now[k];
+    if ($('d-due').value !== shownDue) fields.due = $('d-due').value || 'none';
+    if (!now.title) return 'Please give the item a name.';
+    if (Object.keys(fields).length) {
+      if (fields.status === 'done' || fields.status === 'na') fields.doneBy = marking || me;
+      const problem = await save({ type: 'updateItem', id, fields });
+      if (problem) return problem;
+      Object.assign(item, now);
+    }
+    const text = $('d-note').value.trim();
+    return text ? save({ type: 'addNote', id: noteId, itemId: id, text }) : '';
+  });
+}
+
+function openContact(c) {
+  const id = c ? c.id : newId(), old = c ? { ...c } : { name: '', role: '', phone: '', email: '', info: '' };
+  const box = (k, name, extra) => field(name, el('input', { id: 'd-' + k, value: old[k], ...extra }));
+  openDialog([
+    el('h2', {}, c ? 'Edit contact' : 'Add a contact'),
+    box('name', 'Name or company', { maxLength: 100 }), box('role', 'What they help with', { maxLength: 100, placeholder: 'Attorney, bank, funeral home…' }),
+    el('div', { className: 'two' }, box('phone', 'Phone', { type: 'tel', maxLength: 40 }), box('email', 'Email', { type: 'email', maxLength: 120 })),
+    field('Notes', el('textarea', { id: 'd-info', maxLength: 2000, value: old.info })),
+    el('div', { className: 'actions' }, el('button', { className: 'main' }, 'Save'), cancelButton(),
+      c ? el('button', { type: 'button', className: 'danger', onclick: async () => {
+        if (!await busy(() => save({ type: 'saveContact', id, fields: { deleted: true } }))) return;
+        $('dlg').close(); toast('Deleted.', 'Undo', () => restore('saveContact', id));
+      } }, 'Delete') : ''),
+  ], async () => {
+    const fields = {};
+    for (const k of ['name', 'role', 'phone', 'email', 'info']) { const v = $('d-' + k).value.trim(); if (v !== old[k]) fields[k] = v; }
+    if (!$('d-name').value.trim()) return 'Please type a name.';
+    return Object.keys(fields).length ? save({ type: 'saveContact', id, fields }) : '';
+  });
+  if (!c) $('d-name').focus();
+}
+
+function printList() {
+  const items = live(state.items);
+  $('printout').replaceChildren(el('h1', {}, 'Family Checklist'), el('p', {}, 'Printed ' + niceDate(iso(new Date()))),
+    ...(boardNotes().length ? [el('h2', {}, 'Upcoming events and notes')] : []),
+    ...boardNotes().map(n => el('div', {}, (n.date ? niceDate(n.date) + ': ' : '') + n.text + ' (' + n.who + ')')),
+    ...[...new Set(items.map(i => i.section))].flatMap(s => [el('h2', {}, s), ...items.filter(i => i.section === s).map(i => el('div', {},
+      (i.status === 'done' ? '☑ ' : i.status === 'na' ? '– ' : '☐ ') + i.num + '  ' + i.title + [i.status !== 'todo' && STATUS[i.status] + (i.doneBy ? ' by ' + i.doneBy + ', ' + niceTime(i.doneAt) : ''), i.assignee && 'for ' + i.assignee, !finished(i) && dueOf(i) && 'by ' + niceDate(dueOf(i))].filter(Boolean).map(x => ' · ' + x).join(''),
+      state.notes.filter(n => n.itemId === i.id).map(n => el('p', { style: 'margin-left:16pt' }, n.who + ': ' + n.text))))]),
+    ...(live(state.contacts).length ? [el('h2', {}, 'Contacts')] : []),
+    ...live(state.contacts).map(c => el('div', {}, [c.name, c.role, c.phone, c.email, c.info].filter(Boolean).join(' · '))));
+  window.print();
+}
+
+/* ---- Buttons ---- */
+$('signin').addEventListener('submit', async e => {
+  e.preventDefault();
+  const b = e.target.querySelector('button'), fail = t => { $('g-error').textContent = t; $('g-error').hidden = false; };
+  b.disabled = true; b.textContent = 'Opening…'; $('g-error').hidden = true;
+  try {
+    const r = await server('signIn', $('g-pass').value, $('g-name').value);
+    if (r.error) fail(r.error);
+    else {
+      token = r.token; me = r.name; $('g-pass').value = '';
+      store.set('token', token); store.set('name', me);
+      start(r.state);
+    }
+  } catch { fail("Couldn't connect. Check your internet and try again."); }
+  b.disabled = false; b.textContent = 'Open the checklist';
+});
+function start(s) { newest = null; state = null; $('gate').hidden = true; $('app').hidden = false; accept(s); poll(); }
+$('b-text').oninput = boardForm;
+$('b-cancel').onclick = clearBoard;
+$('board-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!$('b-text').value.trim()) return toast('Please type a note first.');
+  $('b-save').disabled = true;
+  const problem = await save({ type: 'addNote', id: boardId, itemId: BOARD, text: $('b-text').value, date: $('b-date').value, replaces: editing });
+  $('b-save').disabled = false;
+  if (problem) { if (token) toast(problem); } else clearBoard();
+});
+$('signout').onclick = () => signedOut();
+$('add').onclick = () => tab === 'contacts' ? openContact() : openAdd();
+$('search').oninput = () => render();
+$('print').onclick = printList;
+$('go-date').onclick = () => { tab = 'more'; render(); $('dod').focus(); };
+$('save-dod').onclick = async e => {
+  e.target.disabled = true;
+  toast(await save({ type: 'setDate', date: $('dod').value }) || 'Saved. Due dates are updated.');
+  e.target.disabled = false;
+};
+for (const b of document.querySelectorAll('[data-tab]')) b.onclick = () => { tab = b.dataset.tab; render(); scrollTo(0, 0); };
+for (const x of ['pointerdown', 'keydown']) addEventListener(x, () => { lastTouch = Date.now(); }, true);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { lastTouch = Date.now(); poll(); } });
+
+/* ---- Sending the list as a link (added by solo/build.js) ---- */
+const HOME = 'https://jbt125-coder.github.io/familyplan/';
+const flow = async (bytes, stream) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
+// The data sits after "#", a part of the address that browsers never send to the website.
+async function makeLink(extras) {
+  const bytes = await flow(new TextEncoder().encode(JSON.stringify(solo.pack(me, extras))), new CompressionStream('deflate-raw'));
+  let s = '';
+  for (const b of bytes) s += String.fromCharCode(b);
+  // The final "E" shows the link arrived whole, and keeps it from ending in punctuation.
+  return HOME + '#u=' + btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') + 'E';
+}
+async function readLink(text) {
+  const code = /#u=([\w-]+)E(?![\w-])/.exec(text);
+  if (!code) throw new Error('incomplete');
+  const raw = atob(code[1].replace(/-/g, '+').replace(/_/g, '/'));
+  const bytes = await flow(Uint8Array.from(raw, c => c.charCodeAt(0)), new DecompressionStream('deflate-raw'));
+  return solo.check(JSON.parse(new TextDecoder().decode(bytes)));
+}
+const BAD_LINK = "That link is incomplete or can't be read. Ask for it to be sent again.";
+const mergedText = r => r.changed ? 'Updated with ' + r.by + "'s latest changes." : 'You already have everything from ' + r.by + '.';
+
+function gateNames(people) {
+  $('gate-names').replaceChildren(...people.map(p => el('button', { type: 'button', className: 'c-' + p.color, onclick() { $('g-name').value = p.name; $('signin').requestSubmit(); } }, p.name)));
+}
+
+/** Runs before the page starts. Someone new signs in first; then signIn adds the update. */
+async function takeLink() {
+  gateNames(solo.people());
+  if (!location.hash.startsWith('#u=')) return '';
+  const text = location.hash;
+  history.replaceState(null, '', location.pathname + location.search);
+  let pack;
+  try { pack = await readLink(text); } catch { return BAD_LINK; }
+  if (token) return mergedText(solo.merge(pack));
+  solo.waiting = pack;
+  $('gate-text').textContent = pack.by + ' sent you the family checklist. Tap or type your name to open it.';
+  gateNames(pack.people.filter(p => !p.deleted));
+  return '';
+}
+addEventListener('hashchange', () => { if (location.hash.startsWith('#u=')) location.reload(); });
+
+function openShare() {
+  let link = '';
+  const extras = el('input', { id: 'd-extras', type: 'checkbox', checked: true, style: 'width:24px;height:24px;margin:0;flex:none', onchange: () => build() });
+  const send = el('button', { className: 'main', disabled: true }, navigator.share ? 'Text or send it' : 'Copy the link');
+  const copy = navigator.share ? el('button', { type: 'button', disabled: true, onclick: copyLink }, 'Copy') : '';
+  const size = el('p', { className: 'soft', style: 'margin-top:12px' });
+  async function build() {
+    link = ''; send.disabled = true; if (copy) copy.disabled = true;
+    const wanted = extras.checked;
+    try {
+      const made = await makeLink(wanted);
+      if (wanted !== extras.checked) return;
+      link = made;
+    } catch { return dialogError('This browser is too old to make the link. Update it and try again.'); }
+    send.disabled = false; if (copy) copy.disabled = false;
+    size.textContent = link.length > 4000 ? 'This link is long, so some texting apps may cut it off. Email is safer, or leave out the notes and contacts.' : '';
+  }
+  async function copyLink() {
+    try { await navigator.clipboard.writeText(link); $('dlg').close(); toast('Link copied. Paste it into a text message.'); }
+    catch { dialogError("Couldn't copy the link here. Try opening the checklist in Safari or Chrome."); }
+  }
+  openDialog([
+    el('h2', {}, 'Send my latest checklist'),
+    el('p', { className: 'details' }, 'Makes a link holding everything you have marked off, assigned, added or changed, plus the date of death. Whoever opens it sees your list as it is right now.'),
+    el('label', { className: 'row', style: 'flex-wrap:nowrap' }, extras, el('span', { style: 'margin:0' }, 'Include notes and contacts')),
+    el('p', { className: 'details' }, 'It does not update by itself, so send a new link after you make changes. Anyone who gets the link can read what is in it.'),
+    size,
+    el('div', { className: 'actions' }, send, copy, cancelButton()),
+  ], async () => {
+    if (!link) return 'One moment, the link is still being made.';
+    if (!navigator.share) { await copyLink(); return $('dlg').open ? $('d-error').textContent : ''; }
+    try { await navigator.share({ title: 'Family Checklist', url: link }); return ''; }
+    catch (e) { return e.name === 'AbortError' ? 'Not sent yet.' : "Sharing didn't work here. Tap Copy and paste the link into a text."; }
+  });
+  build();
+}
+$('share').onclick = $('share2').onclick = openShare;
+$('paste-go').onclick = async () => {
+  try {
+    const r = solo.merge(await readLink($('paste').value));
+    $('paste').value = ''; await poll(); toast(mergedText(r));
+  } catch { toast(BAD_LINK); }
+};
+
+/* ---- Start ---- */
+(async () => {
+  me = store.get('name'); token = store.get('token');
+  const news = await takeLink();
+  if (!token) return signedOut(news);
+  try {
+    const r = await server('getState', token, -1);
+    r.signedOut ? signedOut('Please sign in again.') : start(r.state);
+    if (news) toast(news);
+  } catch {
+    const saved = token;
+    signedOut("Couldn't connect. Check your internet and reload the page.");
+    store.set('token', saved); // still valid, so the next visit can use it
+  }
+})();
+}
+</script>
+</body>
+</html>

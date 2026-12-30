@@ -19,6 +19,7 @@ const STATUSES = { todo: 'To do', doing: 'In progress', waiting: 'Waiting', done
 const TIMED = ['title', 'section', 'details', 'assignee', 'due', 'status', 'deleted'];
 const COLORS = ['blue', 'yellow', 'purple', 'green', 'orange', 'pink', 'teal', 'gray'];
 const BOARD = 'family-board'; // the itemId of notes in the box at the top of the list
+const EXTRAS = 'family-done'; // ...and of finished things that were never on the checklist
 const LIMITS = {
   doneBy: 40,
   title: 200, section: 80, details: 3000, assignee: 40, text: 3000,
@@ -176,17 +177,20 @@ const ACTIONS_ = {
   },
   addNote: function (who, op) {
     const board = op.itemId === BOARD;
-    const item = board || find_('Items', op.itemId);
+    const extra = op.itemId === EXTRAS;
+    const item = board || extra || find_('Items', op.itemId);
     const text = clean_(op.text, LIMITS.text);
     const date = board && op.date ? op.date : '';
     if (date && !isDate_(date)) return 'That date is not valid.';
     if (!item || !validId_(op.id)) return 'That item could not be found.';
     if (!text) return 'Please type a note first.';
     if (find_('Notes', op.id)) return;
-    append_('Notes', [{ id: op.id, itemId: op.itemId, who: who, at: new Date().toISOString(), text: text, date: date }]);
-    const old = board && op.replaces && find_('Notes', op.replaces); // editing = a new note in place of the old one
+    const old = (board || extra) && op.replaces && find_('Notes', op.replaces); // editing = a new note in place of the old one
+    const by = extra && clean_(op.by, LIMITS.assignee) || who;
+    const at = extra && old ? old.data.at : new Date().toISOString(); // fixing a typo doesn't change when it was finished
+    append_('Notes', [{ id: op.id, itemId: op.itemId, who: by, at: at, text: text, date: date }]);
     if (old) update_('Notes', old, { deleted: 'yes' });
-    log_(who, board ? (old ? 'changed' : 'added') + ' an upcoming event or note' : 'added a note to ' + label_(item.data));
+    log_(who, board || extra ? (old ? 'changed' : 'added') + (board ? ' an upcoming event or note' : ' something completed') : 'added a note to ' + label_(item.data));
   },
   deleteNote: function (who, op) {
     const row = find_('Notes', op.id);

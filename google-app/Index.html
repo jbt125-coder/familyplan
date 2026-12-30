@@ -378,8 +378,8 @@ function render() {
   for (const t of ['list', 'completed', 'contacts', 'grief', 'more']) $(t).hidden = t !== tab;
   if (tab !== 'grief') $('grief').replaceChildren();
   else if (!$('grief').firstChild) $('grief').append($('grief-text').content.cloneNode(true));
-  $('add').hidden = tab !== 'list' && tab !== 'contacts';
-  $('add').textContent = tab === 'contacts' ? '+ Add contact' : '+ Add item';
+  $('add').hidden = tab === 'grief' || tab === 'more';
+  $('add').textContent = { contacts: '+ Add contact', completed: '+ Add completed' }[tab] || '+ Add item';
 
   // Redrawing replaces the buttons, so put keyboard focus back where it was.
   const focusKey = document.activeElement?.dataset?.key;
@@ -425,6 +425,36 @@ function renderPeople() {
   names.scrollLeft = at;
 }
 
+// Finished things that were never on the checklist.
+const EXTRAS = 'family-done';
+const extras = () => state.notes.filter(n => n.itemId === EXTRAS).sort((a, b) => b.at.localeCompare(a.at));
+function extraCard(n) {
+  return el('div', { className: 'card' }, n.text,
+    el('div', { className: 'row' }, 'Completed by', nameTag(n.who), el('span', { className: 'soft' }, niceTime(n.at))),
+    el('div', { className: 'row', style: 'margin-top:8px' },
+      el('button', { 'data-key': 'xe-' + n.id, 'aria-label': 'Edit: ' + n.text, onclick() { openExtra(n); } }, 'Edit'),
+      el('button', { 'data-key': 'xr-' + n.id, 'aria-label': 'Remove: ' + n.text, onclick: async () => {
+        const problem = await save({ type: 'deleteNote', id: n.id });
+        // Undo replaces the removed note, which keeps its original time.
+        toast(problem || 'Removed.', ...(problem ? [] : ['Undo', async () => { const p = await save({ type: 'addNote', id: newId(), itemId: EXTRAS, text: n.text, by: n.who, replaces: n.id }); if (p) toast(p); }]));
+      } }, 'Remove')));
+}
+function openExtra(n) {
+  const id = newId();
+  openDialog([
+    el('h2', {}, n ? 'Edit completed note' : 'Add something completed'),
+    field('What was done?', el('textarea', { id: 'd-text', maxLength: 3000, value: n ? n.text : '' })),
+    field('Completed by', whoPicker('d-by', n ? n.who : marking || me)),
+    el('div', { className: 'actions' }, el('button', { className: 'main' }, n ? 'Save' : 'Add'), cancelButton()),
+  ], async () => {
+    if (!$('d-text').value.trim()) return 'Please type what was done.';
+    const problem = await save({ type: 'addNote', id, itemId: EXTRAS, text: $('d-text').value, by: $('d-by').value, replaces: n ? n.id : '' });
+    if (!problem) toast(n ? 'Saved.' : 'Added to Completed.');
+    return problem;
+  });
+  $('d-text').focus();
+}
+
 function renderCompleted(items) {
   const newest = (a, b) => (b.doneAt || '').localeCompare(a.doneAt || '');
   const card = i => el('div', { className: 'card' },
@@ -437,6 +467,8 @@ function renderCompleted(items) {
   const done = items.filter(i => i.status === 'done').sort(newest), na = items.filter(i => i.status === 'na').sort(newest);
   $('completed').replaceChildren(el('h2', {}, 'Completed (' + done.length + ')'),
     ...(done.length ? done.map(card) : [el('p', { className: 'soft' }, 'Items you check off will show up here, with who finished them and when.')]),
+    el('h2', {}, 'Other things completed (' + extras().length + ')'),
+    ...(extras().length ? extras().map(extraCard) : [el('p', { className: 'soft' }, "Finished something that wasn't on the checklist? Tap + Add completed.")]),
     ...(na.length ? [el('h2', {}, "Doesn't apply (" + na.length + ')'), ...na.map(card)] : []));
 }
 
@@ -715,6 +747,8 @@ function printList() {
     ...[...new Set(items.map(i => i.section))].flatMap(s => [el('h2', {}, s), ...items.filter(i => i.section === s).map(i => el('div', {},
       (i.status === 'done' ? '☑ ' : i.status === 'na' ? '– ' : '☐ ') + i.num + '  ' + i.title + [i.status !== 'todo' && STATUS[i.status] + (i.doneBy ? ' by ' + i.doneBy + ', ' + niceTime(i.doneAt) : ''), i.assignee && 'for ' + i.assignee, !finished(i) && dueOf(i) && 'by ' + niceDate(dueOf(i))].filter(Boolean).map(x => ' · ' + x).join(''),
       state.notes.filter(n => n.itemId === i.id).map(n => el('p', { style: 'margin-left:16pt' }, n.who + ': ' + n.text))))]),
+    ...(extras().length ? [el('h2', {}, 'Other things completed')] : []),
+    ...extras().map(n => el('div', {}, '☑ ' + n.text + ' (' + n.who + ', ' + niceTime(n.at) + ')')),
     ...(live(state.contacts).length ? [el('h2', {}, 'Contacts')] : []),
     ...live(state.contacts).map(c => el('div', {}, [c.name, c.role, c.phone, c.email, c.info].filter(Boolean).join(' · '))));
   window.print();
@@ -748,7 +782,7 @@ $('board-form').addEventListener('submit', async e => {
   if (problem) { if (token) toast(problem); } else clearBoard();
 });
 $('signout').onclick = () => signedOut();
-$('add').onclick = () => tab === 'contacts' ? openContact() : openAdd();
+$('add').onclick = () => tab === 'contacts' ? openContact() : tab === 'completed' ? openExtra() : openAdd();
 $('search').oninput = () => render();
 $('print').onclick = printList;
 $('go-date').onclick = () => { tab = 'more'; render(); $('dod').focus(); };

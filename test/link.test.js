@@ -36,6 +36,10 @@ test('a link carries the latest list, and changes can come back', { timeout: 600
   await event('Bring photos <b>'); await event('Meet the attorney', '2099-01-05'); await event('Old event', '2020-01-05');
   await ann.click('.event:has-text("Bring photos") >> text=Edit'); await ann.fill('#b-text', 'Bring albums'); await ann.click('#b-save'); await ann.waitForSelector('.event:has-text("Bring albums")');
   if (process.env.SHOTS) await ann.screenshot({ path: process.env.SHOTS + '/board.png' });
+  await ann.click('[data-tab=completed]'); await ann.click('#add'); await ann.fill('#d-text', 'Returned the cable <b>box'); await ann.click('#dlg-form .main'); await ann.waitForSelector('#completed >> text=Returned the cable <b>box');
+  await ann.click('#completed >> text=Edit'); await ann.fill('#d-text', 'Returned the rental car'); await ann.click('#dlg-form .main'); await ann.waitForSelector('#completed >> text=rental car');
+  await ann.click('#completed >> text=Remove'); await ann.click('#toast >> text=Undo'); await ann.waitForSelector('#completed >> text=rental car');
+  if (process.env.SHOTS) await ann.screenshot({ path: process.env.SHOTS + '/extra.png' });
   const link1 = await send(ann);
   assert.ok(link1.startsWith(HOME + '#u=') && link1.length < 2000, 'length ' + link1.length);
 
@@ -46,6 +50,7 @@ test('a link carries the latest list, and changes can come back', { timeout: 600
   assert.equal(await row(bob, '=Call José ❤ <b>marina</b>').count(), 1);
   assert.match(await bob.innerText('#sections'), /1 note[\s\S]*Dec 30, 2026|Dec 30, 2026[\s\S]*1 note/);
   assert.deepEqual((await bob.locator('.event').allInnerTexts()).map(t => /attorney|albums|Old event|photos/.exec(t)[0]), ['attorney', 'albums', 'Old event']);
+  await bob.click('[data-tab=completed]'); assert.match(await bob.innerText('#completed'), /Other things completed \(1\)[\s\S]*rental car[\s\S]*Ann/); await bob.click('[data-tab=list]');
   await bob.click('.event:has-text("albums") >> text=Remove'); await bob.waitForSelector('.event:has-text("albums")', { state: 'detached' });
   await bob.click('[data-tab=contacts]'); await bob.waitForSelector('text=First Bank'); await bob.click('[data-tab=list]');
 

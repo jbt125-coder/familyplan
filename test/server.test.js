@@ -83,6 +83,14 @@ test('the notes box keeps dates and replaces edited notes', () => {
   const { notes } = add({ id: 'note-0002', text: 'Meeting at 3', date: '2027-01-06', replaces: 'note-0001' }).state;
   assert.equal(notes.map(n => n.text + n.date).join(), 'Meeting at 32027-01-06');
 });
+test('finished extras keep their time and name when edited', () => {
+  const { g, token } = setup();
+  const add = op => g.change(token, 'Ann', { type: 'addNote', itemId: 'family-done', ...op }).state.notes;
+  const [first] = add({ id: 'note-0001', text: 'Returned the car', by: 'Bob' });
+  assert.equal(first.who, 'Bob');
+  const now = add({ id: 'note-0002', text: 'Returned the rental car', by: 'Bob', replaces: 'note-0001' });
+  assert.equal(now.length, 1); assert.equal(now[0].at, first.at);
+});
 test('people have colors', () => {
   const { g, token } = setup();
   let s = g.change(token, 'Ann', { type: 'savePerson', name: 'Bob', color: 'yellow', isNew: true }).state;

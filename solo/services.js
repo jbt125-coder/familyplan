@@ -28,7 +28,7 @@ window.google = (() => {
   const app = (function (SpreadsheetApp, PropertiesService, LockService, Utilities) {
 /*CODE*/
     return { getState, change, createTables_, state_, starterItems_, onEdit, clean_, validId_, validDue_, isDate_, secs_, times_, read_, write_, append_, migrate_,
-      people_, savePeople_, person_, ensurePerson_, newTag_, freeColor_, nextNumber_, TIMED, STATUSES, LIMITS, COLORS, BOARD };
+      people_, savePeople_, person_, ensurePerson_, newTag_, freeColor_, nextNumber_, TIMED, STATUSES, LIMITS, COLORS, BOARD, EXTRAS };
   })({ getActiveSpreadsheet: () => book, flush() {} }, { getScriptProperties: () => props },
     { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) },
     { getUuid: () => 'x' + Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('') });
@@ -132,7 +132,7 @@ window.google = (() => {
         const rows = records('Notes'), i = rows.findIndex(x => x.id === r.id), items = records('Items');
         const itemId = r.n >= 0 ? items[r.n].id : r.item;
         if (i >= 0) { if (r.deleted && !rows[i].deleted) { put('Notes', i, { ...rows[i], deleted: 'yes' }); changed++; } continue; }
-        if (itemId !== app.BOARD && !items.some(x => x.id === itemId)) continue;
+        if (![app.BOARD, app.EXTRAS].includes(itemId) && !items.some(x => x.id === itemId)) continue;
         put('Notes', rows.length, { id: r.id, itemId, who: r.who, at: toIso(r.at), text: r.text, deleted: r.deleted, date: r.date });
         if (!r.deleted) changed++;
       }

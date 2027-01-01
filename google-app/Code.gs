@@ -20,6 +20,7 @@ const STATUSES = { todo: 'To do', doing: 'In progress', waiting: 'Waiting', done
 const TIMED = ['title', 'section', 'details', 'assignee', 'due', 'status', 'deleted'];
 const COLORS = ['blue', 'yellow', 'purple', 'green', 'orange', 'pink', 'teal', 'gray'];
 const BOARD = 'family-board'; // the itemId of notes in the box at the top of the list
+const FOCUS = "Today's focus"; // the section of items made for that box
 const EXTRAS = 'family-done'; // ...and of finished things that were never on the checklist
 const CONTACT_FIELDS = ['name', 'role', 'phone', 'email', 'info', 'updatedBy', 'deleted'];
 const LIMITS = {
@@ -177,6 +178,26 @@ const ACTIONS_ = {
     append_('Notes', [Object.assign({}, row.data, { id: op.newId, date: op.date, deleted: '' })]);
     update_('Notes', row, { deleted: 'yes' });
     log_(who, op.date === 'none' ? 'took a note off the calendar' : 'moved a note on the calendar');
+  },
+  /**
+   * Puts a checklist item in Today's focus, or takes it off (no date). The mark is a note on the item that has a
+   * date, so it travels between phones like any note. Items made for Today's focus use their due date instead.
+   */
+  focusItem: function (who, op) {
+    const row = find_('Items', op.id);
+    if (!row) return 'That item could not be found.';
+    if (op.date && (!isDate_(op.date) || !validId_(op.noteId))) return 'Please choose a date.';
+    if (op.date && find_('Notes', op.noteId)) return;
+    const notes = read_('Notes');
+    notes.forEach(function (n) {
+      if (n.itemId === op.id && n.date && !n.deleted && n.text.indexOf(FOCUS) === 0) n.deleted = 'yes';
+    });
+    if (op.date) {
+      const time = clean_(op.time, 10);
+      notes.push({ id: op.noteId, itemId: op.id, who: who, at: new Date().toISOString(), text: FOCUS + (time ? ', ' + time : ''), date: op.date });
+    }
+    if (notes.length) write_('Notes', 2, notes);
+    log_(who, (op.date ? 'put ' : 'took ') + label_(row.data) + (op.date ? " in Today's focus" : " off Today's focus"));
   },
   deleteNote: function (who, op) {
     const row = find_('Notes', op.id);

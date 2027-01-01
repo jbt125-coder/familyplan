@@ -72,6 +72,11 @@ main.wrap { padding-top: 16px; padding-bottom: 110px; }
 .item[class*=c-] button, .item[class*=c-] { background: var(--hl); }
 .item[class*=c-] .meta, .item[class*=c-] .meta span { color: var(--ink); }
 .tag { background: var(--hl); color: var(--ink); border-radius: 6px; padding: 1px 8px; font-weight: 700; }
+#focus { border: 2px solid var(--deep); border-radius: 10px; margin-top: 14px; overflow: hidden; }
+#focus h2 { font-size: 20px; } #focus .head { justify-content: space-between; background: var(--deep); color: #fff; padding: 8px 8px 8px 12px; }
+#focus .head button { color: var(--ink); font-weight: 700; } #focus .none { padding: 14px 12px; } #focus .item:last-child { border-bottom: 0; }
+#focus .words { padding: 12px 8px; cursor: pointer; overflow-wrap: anywhere; } #focus .words a { color: inherit; font-weight: 700; white-space: nowrap; }
+#focus .coming { width: 100%; border: 0; border-top: 1px solid var(--line); border-radius: 0; text-align: left; }
 #board { border: 2px solid var(--deep); border-radius: 10px; padding: 12px; margin: 14px 0 6px; }
 #board h2 { font-size: 18px; margin-bottom: 6px; }
 .event { border-bottom: 1px solid var(--line); padding: 6px 0; overflow-wrap: anywhere; white-space: pre-line; }
@@ -187,6 +192,12 @@ dialog details { margin-top: 16px; } dialog summary { min-height: 44px; padding:
         <p>Add the date of death to fill in the due dates.</p>
         <button id="go-date" style="margin-top:8px">Add the date</button>
       </div>
+      <section id="focus">
+        <div class="head row"><h2>Today's focus</h2><button id="focus-add">+ Focus</button></div>
+        <div id="focus-today"></div>
+        <button id="focus-coming" class="coming" hidden></button>
+        <div id="focus-later"></div>
+      </section>
       <section id="board">
         <h2>Upcoming events and notes</h2>
         <div id="events"></div>
@@ -348,6 +359,7 @@ const STATUSES = { todo: 'To do', doing: 'In progress', waiting: 'Waiting', done
 const TIMED = ['title', 'section', 'details', 'assignee', 'due', 'status', 'deleted'];
 const COLORS = ['blue', 'yellow', 'purple', 'green', 'orange', 'pink', 'teal', 'gray'];
 const BOARD = 'family-board'; // the itemId of notes in the box at the top of the list
+const FOCUS = "Today's focus"; // the section of items made for that box
 const EXTRAS = 'family-done'; // ...and of finished things that were never on the checklist
 const CONTACT_FIELDS = ['name', 'role', 'phone', 'email', 'info', 'updatedBy', 'deleted'];
 const LIMITS = {
@@ -505,6 +517,26 @@ const ACTIONS_ = {
     append_('Notes', [Object.assign({}, row.data, { id: op.newId, date: op.date, deleted: '' })]);
     update_('Notes', row, { deleted: 'yes' });
     log_(who, op.date === 'none' ? 'took a note off the calendar' : 'moved a note on the calendar');
+  },
+  /**
+   * Puts a checklist item in Today's focus, or takes it off (no date). The mark is a note on the item that has a
+   * date, so it travels between phones like any note. Items made for Today's focus use their due date instead.
+   */
+  focusItem: function (who, op) {
+    const row = find_('Items', op.id);
+    if (!row) return 'That item could not be found.';
+    if (op.date && (!isDate_(op.date) || !validId_(op.noteId))) return 'Please choose a date.';
+    if (op.date && find_('Notes', op.noteId)) return;
+    const notes = read_('Notes');
+    notes.forEach(function (n) {
+      if (n.itemId === op.id && n.date && !n.deleted && n.text.indexOf(FOCUS) === 0) n.deleted = 'yes';
+    });
+    if (op.date) {
+      const time = clean_(op.time, 10);
+      notes.push({ id: op.noteId, itemId: op.id, who: who, at: new Date().toISOString(), text: FOCUS + (time ? ', ' + time : ''), date: op.date });
+    }
+    if (notes.length) write_('Notes', 2, notes);
+    log_(who, (op.date ? 'put ' : 'took ') + label_(row.data) + (op.date ? " in Today's focus" : " off Today's focus"));
   },
   deleteNote: function (who, op) {
     const row = find_('Notes', op.id);
@@ -1492,7 +1524,7 @@ async function poll() {
 /* ---- Drawing the page ---- */
 function render() {
   if (!state) return;
-  const items = live(state.items), counted = items.filter(i => i.status !== 'na');
+  const items = live(state.items), counted = items.filter(i => i.status !== 'na' && i.section !== FOCUS);
   const done = counted.filter(i => i.status === 'done').length;
   $('progress').textContent = done + ' of ' + counted.length + ' done';
   $('bar').firstElementChild.style.width = (counted.length ? done / counted.length * 100 : 0) + '%';
@@ -1509,8 +1541,126 @@ function render() {
 
   // Redrawing replaces the buttons, so put keyboard focus back where it was.
   const focusKey = document.activeElement?.dataset?.key;
-  renderBoard(); renderCalendar(); renderPeople(); renderList(items); renderCompleted(items); renderContacts(); renderMore();
+  renderFocus(items); renderBoard(); renderCalendar(); renderPeople(); renderList(items); renderCompleted(items); renderContacts(); renderMore();
   if (focusKey) document.querySelector('[data-key="' + CSS.escape(focusKey) + '"]')?.focus({ preventScroll: true });
+}
+
+/* ---- Today's focus ---- */
+// Holds items made just for it (their own section, with the time at the start of the name) and checklist items sent to it
+// (marked by a note that has a date, such as "Today's focus, 9am").
+const FOCUS = "Today's focus";
+let comingOpen = false, drawnDay = '';
+const isMark = n => !!n.date && n.date !== 'none' && /^Today's focus(?:, \d{1,2}(?::\d\d)?[ap]m)?$/.test(n.text);
+const notesOf = id => state.notes.filter(n => n.itemId === id && !isMark(n));
+function startTime(text) { // "9:30am Call the bank" -> [570, "Call the bank"]
+  const m = /^(1[0-2]|0?[1-9])(?::([0-5]\d))?\s*([ap])m\b[\s,:-]*/i.exec(text);
+  return m ? [(m[1] % 12 + (m[3].toLowerCase() === 'p' ? 12 : 0)) * 60 + +(m[2] || 0), text.slice(m[0].length).trim()] : [null, text];
+}
+/** { date, time in minutes or null, text }, or null when the item isn't in Today's focus. */
+function focusOf(item) {
+  if (item.section === FOCUS) {
+    const [time, text] = startTime(item.title);
+    return { date: /^\d/.test(item.due) ? item.due : iso(new Date()), time, text: text || item.title };
+  }
+  const mark = state.notes.filter(n => n.itemId === item.id && isMark(n)).sort((a, b) => b.at.localeCompare(a.at) || b.id.localeCompare(a.id))[0];
+  return mark ? { date: mark.date, time: startTime(mark.text.slice(FOCUS.length + 2))[0], text: item.title } : null;
+}
+function phoneLinks(text) { // phone numbers can be tapped to call
+  const out = [], find = /(?<![\d-])(?:\+?1[ .-]?)?(?:\(\d{3}\) ?|\d{3}[ .-]?)\d{3}[ .-]?\d{4}(?![\d-])/g;
+  let at = 0;
+  for (const m of text.matchAll(find)) {
+    out.push(text.slice(at, m.index), el('a', { href: 'tel:' + m[0].replace(/[^\d+]/g, ''), onclick(e) { e.stopPropagation(); } }, m[0]));
+    at = m.index + m[0].length;
+  }
+  return [...out, text.slice(at)];
+}
+function focusRow({ item, f }) {
+  const today = iso(new Date()), y = new Date(); y.setDate(y.getDate() - 1);
+  const left = f.date < today ? 'Not finished ' + (f.date === iso(y) ? 'yesterday' : local(f.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })) : '';
+  const notes = notesOf(item.id).length;
+  return el('div', { className: 'item ' + (item.assignee ? colorOf(item.assignee) : '') },
+    el('label', {}, el('input', { type: 'checkbox', 'data-key': 'fc-' + item.id, 'aria-label': 'Done: ' + f.text, onclick(e) { e.preventDefault(); complete(item); } })),
+    el('div', { className: 'words', onclick() { marking ? highlight(item) : openItem(item.id); } },
+      el('span', { className: 'num', style: 'margin-right:2px' }, item.num), ' ' + Number(f.date.slice(5, 7)) + '/' + Number(f.date.slice(8)) + ' ',
+      f.time !== null ? el('strong', {}, clock(f.time) + ' ') : null, phoneLinks(f.text), item.assignee ? ' (' + item.assignee + ')' : null,
+      left || notes || item.status !== 'todo' ? el('div', { className: 'meta' }, left ? el('span', {}, left) : null, item.status !== 'todo' ? el('span', {}, STATUS[item.status]) : null,
+        notes ? el('span', {}, notes + (notes === 1 ? ' note' : ' notes')) : null) : null),
+    el('button', { className: 'open', 'data-key': 'fd-' + item.id, 'aria-label': 'Open ' + f.text, onclick() { openItem(item.id); } }, '›'));
+}
+function renderFocus(items) {
+  const today = drawnDay = iso(new Date());
+  const all = items.filter(i => !finished(i)).map(item => ({ item, f: focusOf(item) })).filter(x => x.f)
+    .sort((a, b) => a.f.date.localeCompare(b.f.date) || (a.f.time ?? 1440) - (b.f.time ?? 1440) || parseInt(a.item.num, 10) - parseInt(b.item.num, 10));
+  const now = all.filter(x => x.f.date <= today), later = all.filter(x => x.f.date > today);
+  $('focus-today').replaceChildren(...(now.length ? now.map(focusRow) : [el('p', { className: 'none soft' }, 'Nothing for today yet. Tap + Focus to add something.')]));
+  $('focus-coming').hidden = !later.length;
+  $('focus-coming').textContent = 'Coming up (' + later.length + ')' + (comingOpen ? '  ▾' : '  ▸');
+  $('focus-coming').setAttribute('aria-expanded', comingOpen);
+  $('focus-later').replaceChildren(...(comingOpen ? later.map(focusRow) : []));
+}
+const timeValue = m => (m === null ? '' : String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'));
+const pickedTime = () => { const [h, m] = $('d-time').value.split(':').map(Number); return $('d-time').value ? clock(h * 60 + m) : ''; };
+const whenFields = f => el('div', { className: 'two' },
+  field('Date', el('input', { id: 'd-date', type: 'date', value: f ? f.date : iso(new Date()) })),
+  field('Time (optional)', el('input', { id: 'd-time', type: 'time', value: f ? timeValue(f.time) : '' })));
+const whenSaid = date => (date > iso(new Date()) ? 'It will show in Today\'s focus on ' + local(date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) + '.' : '');
+
+/** Adds something to Today's focus, or changes something that was made there. */
+function openFocus(item) {
+  const id = item ? item.id : newId(), f = item && focusOf(item);
+  openDialog([
+    el('h2', {}, item ? [el('span', { className: 'num' }, item.num), "Today's focus"] : "Add to Today's focus"),
+    field('What needs to be done?', el('input', { id: 'd-title', maxLength: 190, placeholder: 'Call John 555-555-0100', value: f ? f.text : '' })),
+    whenFields(f),
+    field('Who will do it?', whoPicker('d-who', item ? item.assignee : marking || me, 'Nobody yet')),
+    item ? el('button', { type: 'button', style: 'margin-top:16px', onclick: async () => { if (await busy(submitDialog)) openItem(id, true); } }, 'Notes and status') : null,
+    el('div', { className: 'actions' }, el('button', { className: 'main' }, item ? 'Save' : 'Add'), cancelButton(),
+      item ? el('button', { type: 'button', className: 'danger', onclick: async () => {
+        if (!await busy(() => save({ type: 'updateItem', id, fields: { deleted: true } }))) return;
+        $('dlg').close(); toast('Deleted.', 'Undo', () => restore('updateItem', id));
+      } }, 'Delete') : ''),
+  ].filter(Boolean), async () => {
+    const typed = $('d-title').value.trim(), time = pickedTime(), words = time ? startTime(typed)[1] : typed, date = $('d-date').value;
+    if (!words) return 'Please type what needs to be done.';
+    if (!date) return 'Please choose a date.';
+    const now = { title: (time ? time + ' ' : '') + words, due: date, assignee: $('d-who').value };
+    if (!item) {
+      const problem = await save({ type: 'addItem', id, fields: { ...now, section: FOCUS } });
+      if (!problem) toast(whenSaid(date) || "Added to Today's focus.");
+      return problem;
+    }
+    const fields = {};
+    for (const k in now) if (now[k] !== item[k]) fields[k] = now[k];
+    return Object.keys(fields).length ? save({ type: 'updateItem', id, fields }) : '';
+  });
+  if (!item) $('d-title').focus();
+}
+/** The day and time a checklist item shows in Today's focus. */
+function openFocusTime(item) {
+  const noteId = newId();
+  openDialog([
+    el('h2', {}, "Today's focus"), el('p', { className: 'details' }, item.num + '  ' + item.title), whenFields(focusOf(item)),
+    el('div', { className: 'actions' }, el('button', { className: 'main' }, 'Save'), cancelButton()),
+  ], async () => {
+    const date = $('d-date').value;
+    return date ? save({ type: 'focusItem', id: item.id, noteId, date, time: pickedTime() }) : 'Please choose a date.';
+  });
+}
+/** The buttons inside an open checklist item. Anything typed there is saved first. */
+function focusButtons(item) {
+  const f = focusOf(item), first = next => async () => { if (await busy(submitDialog)) await next(); };
+  const put = first(async () => {
+    const problem = await save({ type: 'focusItem', id: item.id, noteId: newId(), date: iso(new Date()) });
+    if (problem) return dialogError(problem);
+    $('dlg').close(); toast("Added to Today's focus.", 'Set a time', () => openFocusTime(item), 'Undo', off);
+  });
+  const off = async () => { toast(await save({ type: 'focusItem', id: item.id }) || "Taken off Today's focus. It's still on the checklist."); };
+  const button = (name, onclick) => el('button', { type: 'button', onclick }, name);
+  return el('div', { style: 'margin-top:16px' },
+    f ? el('p', {}, "In Today's focus: " + niceDate(f.date) + (f.time !== null ? ', ' + clock(f.time) : '')) : null,
+    el('div', { className: 'row', style: 'margin-top:4px' }, f
+      ? [button('Change day or time', first(() => openFocusTime(item))), button('Take off', first(() => { $('dlg').close(); return off(); }))]
+      : button("Add to Today's focus", put)));
 }
 
 const BOARD = 'family-board';
@@ -1647,14 +1797,15 @@ function calendarEvents() {
   const all = [], items = live(state.items), minutes = d => d.getHours() * 60 + d.getMinutes();
   for (const n of state.notes) {
     const item = items.find(i => i.id === n.itemId), extra = n.itemId === EXTRAS, at = new Date(n.at);
-    if ((!item && !extra && n.itemId !== BOARD) || n.date === 'none' || isNaN(at)) continue;
+    if ((!item && !extra && n.itemId !== BOARD) || n.date === 'none' || isNaN(at) || isMark(n)) continue;
     const found = readNote(n.text, at, n.date, extra);
     // Finished things always show: on the day they mention, or else the day they were written down.
     if (extra && !found.length) found.push({ date: iso(at), time: minutes(at), words: fiveWords(n.text) });
     for (const e of found) all.push({ ...e, color: colorOf(n.who), who: n.who, note: n, item, done: extra });
   }
   for (const i of items) {
-    const at = new Date(i.doneAt);
+    const at = new Date(i.doneAt), f = finished(i) ? null : focusOf(i);
+    if (f) all.push({ date: f.date, time: f.time, words: fiveWords(f.text), color: colorOf(i.assignee || i.createdBy), who: i.assignee, item: i, focus: true });
     if (i.status === 'done' && !isNaN(at)) all.push({ date: iso(at), time: minutes(at), words: fiveWords(i.title), color: colorOf(i.doneBy), who: i.doneBy, item: i, done: true });
     else if (!finished(i) && i.kind === 'deadline' && !i.due && dueOf(i)) all.push({ date: dueOf(i), time: null, words: fiveWords(i.title), color: 'c-deadline', item: i, deadline: true });
   }
@@ -1664,7 +1815,7 @@ function showDay(day) {
   dayShown = day; monthShown = day.slice(0, 7); render();
   $('cal-day').scrollIntoView({ block: 'nearest' });
 }
-const eventLine = e => el('button', { className: 'line ' + e.color, 'data-key': 'l-' + e.date + (e.note || e.item).id + e.time, onclick() { showDay(e.date); } },
+const eventLine = e => el('button', { className: 'line ' + e.color, 'data-key': 'l-' + e.date + (e.note || e.item).id + e.time + (e.focus ? 'f' : ''), onclick() { showDay(e.date); } },
   el('strong', {}, (e.done ? '✓ ' : '') + (e.deadline ? 'Deadline' : clock(e.time))), el('span', {}, e.words));
 
 function renderCalendar() {
@@ -1689,9 +1840,9 @@ function renderCalendar() {
     el('h3', {}, (e.done ? '✓ ' : '') + (e.deadline ? 'Deadline' : clock(e.time) || 'Any time')),
     e.note ? e.note.text : el('div', {}, el('span', { className: 'num' }, e.item.num), e.item.title),
     e.note && e.item ? el('div', { className: 'soft' }, 'Note on ' + e.item.num + ' ' + e.item.title) : null,
-    e.who ? el('div', { className: 'row' }, e.done ? 'Completed by' : 'From', nameTag(e.who)) : null,
+    e.who ? el('div', { className: 'row' }, e.done ? 'Completed by' : e.focus ? 'For' : 'From', nameTag(e.who)) : null,
     el('div', { className: 'row', style: 'margin-top:8px' },
-      e.item ? el('button', { 'data-key': 'co-' + e.item.id + (e.note?.id || ''), onclick() { openItem(e.item.id); } }, 'Open item') : null,
+      e.item ? el('button', { 'data-key': 'co-' + e.item.id + (e.note?.id || '') + (e.focus ? 'f' : ''), onclick() { openItem(e.item.id); } }, 'Open item') : null,
       e.note ? el('button', { 'data-key': 'cm-' + e.note.id, onclick() { openMove(e); } }, 'Change date') : null));
   const shown = events.filter(e => e.date === dayShown);
 
@@ -1796,7 +1947,7 @@ function renderCompleted(items) {
   const card = i => el('div', { className: 'card' },
     el('h3', {}, el('span', { className: 'num' }, i.num), i.title),
     el('p', { className: 'row' }, i.status === 'done' ? 'Completed by' : 'Marked by', nameTag(i.doneBy || 'Someone'), el('span', { className: 'soft' }, niceTime(i.doneAt))),
-    state.notes.filter(n => n.itemId === i.id).map(n => el('div', { className: 'note' }, n.text, el('div', { className: 'soft' }, n.who + ', ' + niceTime(n.at)))),
+    notesOf(i.id).map(n => el('div', { className: 'note' }, n.text, el('div', { className: 'soft' }, n.who + ', ' + niceTime(n.at)))),
     el('div', { className: 'row', style: 'margin-top:8px' },
       el('button', { 'data-key': 'o-' + i.id, onclick() { openItem(i.id); } }, 'Open'),
       el('button', { 'data-key': 'b-' + i.id, onclick() { putBack(i); } }, 'Put back on the list')));
@@ -1818,7 +1969,7 @@ function renderList(items) {
     if (filter === 'mine') return i.assignee.toLowerCase() === me.toLowerCase();
     return filter === 'soon' ? dueSoon(i) : true;
   };
-  const sections = [...new Set(items.map(i => i.section))].map(name => {
+  const sections = [...new Set(items.map(i => i.section))].filter(name => q || name !== FOCUS).map(name => {
     const all = items.filter(i => i.section === name), rows = all.filter(show);
     if (!rows.length) return null;
     const open = !!q || !closed.has(name);
@@ -1840,13 +1991,14 @@ function dueLabel(item) {
     (hard ? (late ? 'Deadline passed ' : 'Deadline ') : item.due ? (late ? 'Was due ' : 'Due ') : 'Suggested by ') + niceDate(due));
 }
 function itemRow(item) {
-  const notes = state.notes.filter(n => n.itemId === item.id).length;
+  const notes = notesOf(item.id).length, focus = item.section !== FOCUS && !finished(item) && focusOf(item);
   return el('div', { className: 'item ' + (finished(item) ? 'done' : item.assignee ? colorOf(item.assignee) : '') },
     el('label', {}, el('input', { type: 'checkbox', checked: item.status === 'done', 'data-key': 'c-' + item.id, 'aria-label': 'Done: ' + item.title,
       onclick(e) { e.preventDefault(); item.status === 'done' ? putBack(item) : complete(item); } })),
     el('button', { 'data-key': 'i-' + item.id, onclick() { marking && !finished(item) ? highlight(item) : openItem(item.id); } },
       el('div', { className: 'title' }, el('span', { className: 'num' }, item.num), item.title),
       el('div', { className: 'meta' }, dueLabel(item),
+        focus ? el('span', {}, "In Today's focus") : null,
         item.status !== 'todo' ? el('span', {}, STATUS[item.status] + (item.status === 'done' && item.doneBy ? ' (' + item.doneBy + ')' : '')) : null,
         item.assignee ? el('span', {}, 'For ' + item.assignee) : null,
         notes ? el('span', {}, notes + (notes === 1 ? ' note' : ' notes')) : null)),
@@ -1924,7 +2076,7 @@ $('dlg').addEventListener('cancel', e => { e.preventDefault(); $('dlg-form').req
 const field = (name, input) => el('label', {}, name, input);
 const cancelButton = () => el('button', { type: 'button', onclick() { $('dlg').close(); } }, 'Cancel');
 function sectionPicker(current) {
-  const names = [...new Set(live(state.items).map(i => i.section))];
+  const names = [...new Set(live(state.items).map(i => i.section))].filter(n => n !== FOCUS || current === FOCUS);
   const other = el('input', { id: 'd-other', maxLength: 80, placeholder: 'Name the new section', 'aria-label': 'New section name', hidden: true });
   const pick = el('select', { id: 'd-section', onchange() { other.hidden = pick.value !== '+'; if (!other.hidden) other.focus(); } },
     names.map(n => el('option', { value: n }, n)), el('option', { value: '+' }, 'New section…'));
@@ -2003,12 +2155,13 @@ function openAdd() {
   $('d-title').focus();
 }
 
-function openItem(id) {
+function openItem(id, full) {
   const item = { ...state.items.find(i => i.id === id) }, shownDue = dueOf(item);
+  if (item.section === FOCUS && !finished(item) && !full) return openFocus(item);
   let noteId = newId();
   const notes = el('div');
   const drawNotes = () => {
-    const rows = state.notes.filter(n => n.itemId === id);
+    const rows = notesOf(id);
     notes.replaceChildren(...rows.map(n => el('div', { className: 'note' }, n.text,
       el('div', { className: 'soft row' }, n.who + ', ' + niceTime(n.at),
         el('button', { type: 'button', onclick: async () => { if (await busy(() => save({ type: 'deleteNote', id: n.id }))) drawNotes(); } }, 'Remove')))));
@@ -2024,6 +2177,7 @@ function openItem(id) {
     el('div', { className: 'two' }, field('Status', status),
       field('Who will do it?', whoPicker('d-who', item.assignee, 'Nobody yet')),
       field('Due date', el('input', { id: 'd-due', type: 'date', value: shownDue }))),
+    item.section === FOCUS || finished(item) ? null : focusButtons(item),
     el('h3', { style: 'margin-top:20px' }, 'Notes'), notes,
     el('textarea', { id: 'd-note', maxLength: 3000, placeholder: 'Add a note: who you called, what they said, what is next', 'aria-label': 'Add a note', style: 'margin-top:8px' }),
     el('details', {}, el('summary', {}, 'Edit the name, details or section'),
@@ -2082,7 +2236,7 @@ function printList() {
     ...boardNotes().map(n => el('div', {}, (n.date && n.date !== 'none' ? niceDate(n.date) + ': ' : '') + n.text + ' (' + n.who + ')')),
     ...[...new Set(items.map(i => i.section))].flatMap(s => [el('h2', {}, s), ...items.filter(i => i.section === s).map(i => el('div', {},
       (i.status === 'done' ? '☑ ' : i.status === 'na' ? '– ' : '☐ ') + i.num + '  ' + i.title + [i.status !== 'todo' && STATUS[i.status] + (i.doneBy ? ' by ' + i.doneBy + ', ' + niceTime(i.doneAt) : ''), i.assignee && 'for ' + i.assignee, !finished(i) && dueOf(i) && 'by ' + niceDate(dueOf(i))].filter(Boolean).map(x => ' · ' + x).join(''),
-      state.notes.filter(n => n.itemId === i.id).map(n => el('p', { style: 'margin-left:16pt' }, n.who + ': ' + n.text))))]),
+      notesOf(i.id).map(n => el('p', { style: 'margin-left:16pt' }, n.who + ': ' + n.text))))]),
     ...(extras().length ? [el('h2', {}, 'Other things completed')] : []),
     ...extras().map(n => el('div', {}, '☑ ' + n.text + ' (' + n.who + ', ' + niceTime(n.at) + ')')),
     ...(live(state.contacts).length ? [el('h2', {}, 'Contacts')] : []),
@@ -2108,6 +2262,9 @@ $('signin').addEventListener('submit', async e => {
 });
 function start(s) { solo.begin(); newest = null; state = null; $('gate').hidden = true; $('app').hidden = false; accept(s); poll(); }
 $('b-text').oninput = boardForm;
+$('focus-add').onclick = () => openFocus();
+$('focus-coming').onclick = () => { comingOpen = !comingOpen; render(); };
+setInterval(() => { if (state && !document.hidden && drawnDay !== iso(new Date())) render(); }, 30000); // a new day started
 $('b-cancel').onclick = clearBoard;
 $('board-form').addEventListener('submit', async e => {
   e.preventDefault();

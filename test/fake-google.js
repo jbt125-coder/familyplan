@@ -1,7 +1,7 @@
 // Runs Code.gs outside Google, with small stand-ins for the Google services it uses.
 const fs = require('fs'), path = require('path'), vm = require('vm'), crypto = require('crypto');
 
-exports.load = ({ passcode } = {}) => {
+exports.load = ({ passcode, code = path.join(__dirname, '..', 'google-app', 'Code.gs') } = {}) => {
   const books = {}, props = {}, cache = {};
   if (passcode) props.PASSCODE = passcode;
   const makeSheet = () => {
@@ -41,7 +41,7 @@ exports.load = ({ passcode } = {}) => {
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: text => ({ text, setMimeType() { return this; } }) },
     Utilities: { getUuid: () => crypto.randomUUID() },
   });
-  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'google-app', 'Code.gs'), 'utf8'), g);
+  vm.runInContext(fs.readFileSync(code, 'utf8'), g);
   const post = body => JSON.parse(g.doPost({ postData: { contents: typeof body === 'string' ? body : JSON.stringify(body) } }).text);
   return { g, books, props, cache, post };
 };

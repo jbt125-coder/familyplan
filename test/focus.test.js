@@ -53,7 +53,7 @@ test("Today's focus", { timeout: 60000 }, async t => {
   // A checklist item can be sent here. It stays one item with its own number, and what was typed is kept.
   await ann.locator('#sections .item', { hasText: 'Order certified' }).locator('.open').click(); await ann.fill('#d-note', 'Ask for ten'); await shot(ann, 'focus-send'); await ann.click("text=Add to Today's focus");
   await ann.click('#toast >> text=Set a time'); await ann.fill('#d-time', '12:00'); await ann.click('#dlg-form .main'); await closed(ann);
-  assert.equal(await line(row(ann, 'Order certified')), `3 ${md(0)} 12pm Order certified death certificates 1 note`);
+  assert.equal(await line(row(ann, 'Order certified')), `3 ${md(0)} 12pm Order certified death certificates Ask for ten`);
   assert.match(await ann.locator('#sections .item', { hasText: 'Order certified' }).innerText(), /In Today's focus[\s\S]*1 note/);
   await ann.click('nav [data-tab=calendar]'); const cal = await ann.innerText('#calendar');
   for (const x of [/9am\s+Call John/, /12pm\s+Order certified/, /2:15pm\s+Meet the CPA/]) assert.match(cal, x);
@@ -65,10 +65,11 @@ test("Today's focus", { timeout: 60000 }, async t => {
   await bob.click('#toast >> text=Undo'); await row(bob, 'Call John').waitFor(); await row(bob, 'Call John').locator('input').click(); await row(bob, 'Call John').waitFor({ state: 'detached' });
   await row(bob, 'Pick up').locator('.num').click(); await bob.fill('#d-time', '16:00'); await bob.selectOption('#d-who', 'Bob'); await bob.click('#dlg-form .main'); await closed(bob);
   assert.equal(await line(row(bob, 'Pick up')), `59-A ${md(0)} 4pm Pick up mail (Bob)`);
-  await row(bob, 'Feed').locator('.open').click(); await bob.click('text=Notes and status'); await bob.fill('#d-note', 'Two scoops'); await bob.click('#dlg-form .main'); await closed(bob);
+  await row(bob, 'Feed').locator('.open').click(); await bob.click('text=Notes and status'); await bob.fill('#d-note', 'Two scoops. Vet: (555) 555-0123'); await bob.click('#dlg-form .main'); await closed(bob);
   await bob.click('#people .names button:has-text("Bob")'); await row(bob, 'Left from').locator('.num').click(); await bob.waitForSelector('#focus-today .c-yellow:has-text("Left from")'); await bob.click('#people .names button:has-text("Bob")');
   await bob.click('nav [data-tab=completed]'); assert.match(await bob.innerText('#completed'), /57-A\s*9am Call John 555-555-0100[\s\S]*Bob/); await bob.click('nav [data-tab=list]');
-  await sent(bob); await soon(ann); await ann.waitForSelector('#focus-today >> text=4pm'); assert.match(await line(row(ann, 'Feed')), /1 note/); assert.equal(await row(ann, 'Call John').count(), 0);
+  await sent(bob); await soon(ann); await ann.waitForSelector('#focus-today >> text=4pm'); assert.match(await line(row(ann, 'Feed')), /\(Ann\) Two scoops\. Vet: \(555\) 555-0123$/);
+  assert.equal(await row(ann, 'Feed').locator('a').getAttribute('href'), 'tel:5555550123'); await ann.locator('#focus').scrollIntoViewIfNeeded(); await ann.evaluate(() => { document.querySelector('#toast').hidden = true; scrollTo(0, 0); }); await shot(ann, 'focus-notes'); assert.equal(await row(ann, 'Call John').count(), 0);
 
   // Taking it off leaves it on the checklist, everywhere. Checking a checklist item off clears it from both places.
   await row(ann, 'Order certified').locator('.open').click(); await ann.click('text=Take off'); await row(ann, 'Order certified').waitFor({ state: 'detached' });

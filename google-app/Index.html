@@ -71,6 +71,7 @@ main.wrap { padding-top: 16px; padding-bottom: 110px; }
 #focus h2 { font-size: 20px; } #focus .head { justify-content: space-between; background: var(--deep); color: #fff; padding: 8px 8px 8px 12px; }
 #focus .head button { color: var(--ink); font-weight: 700; } #focus .none { padding: 14px 12px; } #focus .item:last-child { border-bottom: 0; }
 #focus .words { padding: 12px 8px; cursor: pointer; overflow-wrap: anywhere; } #focus .words a { color: inherit; font-weight: 700; white-space: nowrap; }
+#focus .said { margin-top: 4px; white-space: pre-line; }
 #focus .coming { width: 100%; border: 0; border-top: 1px solid var(--line); border-radius: 0; text-align: left; }
 #board { border: 2px solid var(--deep); border-radius: 10px; padding: 12px; margin: 14px 0 6px; }
 #board h2 { font-size: 18px; margin-bottom: 6px; }
@@ -450,14 +451,13 @@ function phoneLinks(text) { // phone numbers can be tapped to call
 function focusRow({ item, f }) {
   const today = iso(new Date()), y = new Date(); y.setDate(y.getDate() - 1);
   const left = f.date < today ? 'Not finished ' + (f.date === iso(y) ? 'yesterday' : local(f.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })) : '';
-  const notes = notesOf(item.id).length;
   return el('div', { className: 'item ' + (item.assignee ? colorOf(item.assignee) : '') },
     el('label', {}, el('input', { type: 'checkbox', 'data-key': 'fc-' + item.id, 'aria-label': 'Done: ' + f.text, onclick(e) { e.preventDefault(); complete(item); } })),
     el('div', { className: 'words', onclick() { marking ? highlight(item) : openItem(item.id); } },
       el('span', { className: 'num', style: 'margin-right:2px' }, item.num), ' ' + Number(f.date.slice(5, 7)) + '/' + Number(f.date.slice(8)) + ' ',
       f.time !== null ? el('strong', {}, clock(f.time) + ' ') : null, phoneLinks(f.text), item.assignee ? ' (' + item.assignee + ')' : null,
-      left || notes || item.status !== 'todo' ? el('div', { className: 'meta' }, left ? el('span', {}, left) : null, item.status !== 'todo' ? el('span', {}, STATUS[item.status]) : null,
-        notes ? el('span', {}, notes + (notes === 1 ? ' note' : ' notes')) : null) : null),
+      notesOf(item.id).map(n => el('div', { className: 'said' }, phoneLinks(n.text))),
+      left || item.status !== 'todo' ? el('div', { className: 'meta' }, left ? el('span', {}, left) : null, item.status !== 'todo' ? el('span', {}, STATUS[item.status]) : null) : null),
     el('button', { className: 'open', 'data-key': 'fd-' + item.id, 'aria-label': 'Open ' + f.text, onclick() { openItem(item.id); } }, '›'));
 }
 function renderFocus(items) {

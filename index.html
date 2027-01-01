@@ -22,7 +22,7 @@ const take = () => {
 const app = document.createElement('iframe');
 app.title = 'Family Checklist';
 app.allow = 'web-share; clipboard-write';
-app.src = 'app.html?v=eeb98a8f1a' + take();
+app.src = 'app.html?v=0e048a7390' + take();
 document.body.append(app);
 addEventListener('hashchange', () => { const sent = take(); if (sent) app.contentWindow.location.hash = sent; });
 </script>

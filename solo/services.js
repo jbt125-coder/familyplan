@@ -54,7 +54,7 @@ window.google = (() => {
   const wait = () => (Date.now() - last < 300000 ? 12000 : 60000);
 
   async function ask(body) {
-    const stop = new AbortController(), t = setTimeout(() => stop.abort(), 45000);
+    const stop = new AbortController(), t = setTimeout(() => stop.abort(), 120000);
     try {
       // Plain text, because Google scripts can't answer the extra question browsers ask before sending JSON.
       const r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), signal: stop.signal });
@@ -86,7 +86,7 @@ window.google = (() => {
     })().catch(() => ({ ok: false, offline: true })).then(r => {
       running = null;
       if (r.auth && pass) { window.solo.forget(); window.solo.onauth(r.error); }
-      later(r.ok ? (data.props.unsent ? 700 : wait()) : 15000);
+      later(r.ok ? (data.props.unsent ? 700 : wait()) : r.offline ? 15000 : 30000);
       return r;
     });
     return running;

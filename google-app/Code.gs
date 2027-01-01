@@ -65,15 +65,22 @@ function sync_(b) {
   if (no) return { ok: false, auth: true, error: no };
   if (!b.pack && b.rev && String(b.rev) === props_().getProperty('rev')) return { ok: true, rev: b.rev };
   const sent = b.pack ? check_(b.pack) : null;
+  // Only reading: no need to wait for anyone. The number is read first, so a save in progress is fetched next time.
+  if (!sent) {
+    const rev = props_().getProperty('rev');
+    return { ok: true, rev: rev, pack: pack_('', true, true) };
+  }
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) return { ok: false, error: 'The list is busy. It will try again.' };
   try {
-    if (sent && merge_(sent).touched) {
+    kept_ = {};
+    if (merge_(sent).touched) {
       bumpRev_();
       SpreadsheetApp.flush();
     }
     return { ok: true, rev: props_().getProperty('rev'), pack: pack_('', true, true) };
   } finally {
+    kept_ = null;
     lock.releaseLock();
   }
 }
@@ -577,8 +584,17 @@ function state_() {
   };
 }
 
+// Each trip to the Google Sheet is slow, so it is opened once per run, and a save reads each tab once.
+let opened_ = null;
+let kept_ = null;
+
 /** The Sheet this script belongs to. If it has none, one is made in Drive. */
 function book_() {
+  if (!opened_) opened_ = open_();
+  return opened_;
+}
+
+function open_() {
   const own = SpreadsheetApp.getActiveSpreadsheet();
   if (own) return own;
   const id = props_().getProperty('SHEET');
@@ -618,9 +634,14 @@ function toRecord_(cols, row) {
 }
 
 function read_(name) {
-  const rows = sheet_(name).getDataRange().getDisplayValues();
-  return rows.slice(1).map(function (row) { return toRecord_(TABLES[name], row); })
-    .filter(function (r) { return r.id; });
+  if (!kept_ || !kept_[name]) {
+    const rows = sheet_(name).getDataRange().getDisplayValues();
+    const records = rows.slice(1).map(function (row) { return toRecord_(TABLES[name], row); })
+      .filter(function (r) { return r.id; });
+    if (!kept_) return records;
+    kept_[name] = records;
+  }
+  return kept_[name].map(function (r) { return Object.assign({}, r); });
 }
 
 function recentActivity_(count) {
@@ -645,13 +666,17 @@ function find_(name, id) {
 function write_(name, firstRow, records) {
   const cols = TABLES[name];
   const sheet = sheet_(name);
-  const missing = firstRow + records.length - 1 - sheet.getMaxRows();
-  if (missing > 0) sheet.insertRowsAfter(sheet.getMaxRows(), missing);
+  const max = sheet.getMaxRows();
+  const missing = firstRow + records.length - 1 - max;
+  if (missing > 0) sheet.insertRowsAfter(max, missing);
+  const cells = records.map(function (r) {
+    return cols.map(function (col) { return toCell_(r[col]); });
+  });
   sheet.getRange(firstRow, 1, records.length, cols.length)
     .setNumberFormat('@') // plain text, so Sheets doesn't reformat dates or phone numbers
-    .setValues(records.map(function (r) {
-      return cols.map(function (col) { return toCell_(r[col]); });
-    }));
+    .setValues(cells);
+  // A whole tab was written, so there is no need to read it back.
+  if (kept_) kept_[name] = firstRow === 2 && name !== 'Activity' ? cells.map(function (row) { return toRecord_(cols, row); }) : null;
 }
 
 function append_(name, records) { write_(name, sheet_(name).getLastRow() + 1, records); }

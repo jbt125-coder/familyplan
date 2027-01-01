@@ -1,4 +1,4 @@
-const test = require('node:test'), assert = require('node:assert/strict');
+const test = require('node:test'), assert = require('node:assert/strict'), vm = require('node:vm');
 const { load } = require('./fake-google');
 const PASS = 'correct horse';
 const setup = () => { const a = load({ passcode: PASS }); a.g.setup(); return a; };
@@ -33,6 +33,27 @@ test('an unchanged list is not sent again, and bad data is refused', () => {
   assert.equal(post({ pass: PASS, rev, pack: { v: 9 } }).ok, false);
   const r = post({ pass: PASS, rev, pack: g.pack_('X', true) }); // nothing new in it
   assert.equal(r.rev, rev);
+});
+test('a save makes few trips to the Google Sheet, which are slow', () => {
+  const { g, post } = setup(), from = setup();
+  const items = state(from.g).items;
+  items.slice(0, 16).forEach((i, n) => {
+    assert.ok(change(from.g, 'Ann', { type: 'addNote', id: 'note-10' + (10 + n), itemId: i.id, text: 'n' + n }).state);
+    assert.ok(!change(from.g, 'Ann', { type: 'updateItem', id: i.id, fields: { status: 'done' } }).error);
+  });
+  assert.ok(change(from.g, 'Ann', { type: 'addItem', id: 'item-0001', fields: { title: 'Call the marina', section: 'Other' } }).state);
+  const pack = JSON.parse(JSON.stringify(from.g.pack_('Ann', true, true)));
+  let opens = 0, reads = 0, locks = 0;
+  const open = g.SpreadsheetApp.openById, lock = g.LockService.getScriptLock;
+  vm.runInContext('opened_ = null', g); // Google starts every request fresh
+  g.SpreadsheetApp.openById = id => { opens++; const b = open(id); return { getSheetByName: n => { const s = b.getSheetByName(n); return { ...s, getDataRange: () => { reads++; return s.getDataRange(); } }; } }; };
+  g.LockService.getScriptLock = () => { locks++; return lock(); };
+  const r = post({ pass: PASS, pack });
+  assert.equal(r.ok, true); assert.equal(r.pack.items.filter(i => i.f.status === 'done').length, 16); assert.equal(r.pack.notes.length, 16);
+  assert.equal(opens, 1); assert.ok(reads <= 3, 'reads ' + reads);
+  // What is sent back is what the sheet really holds, and only reading doesn't wait for a save.
+  const again = post({ pass: PASS });
+  assert.deepEqual(again.pack, r.pack); assert.equal(locks, 1);
 });
 test('the sheet is made once and used again', () => {
   const { g, books } = setup();

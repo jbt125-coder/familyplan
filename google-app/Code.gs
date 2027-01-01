@@ -1,10 +1,11 @@
 /**
- * Family Checklist: a shared, password-protected list stored in this Google Sheet.
+ * Family Checklist: keeps everyone's list the same, in a Google Sheet you own.
+ * Setup steps are in SETUP.md. The passcode is NOT in this file: it lives in
+ * Project Settings > Script properties, as PASSCODE.
  *
- * Every function whose name does NOT end in "_" can be called by any visitor to
- * the web page, so each of those must check the token or be harmless without one.
- *
- * @OnlyCurrentDoc
+ * The website runs this same file inside the page, against the phone's own storage,
+ * and the two copies are combined by sync_ below. So whenever this file changes, also
+ * paste it into Google and deploy a new version.
  */
 
 const TABLES = {
@@ -20,116 +21,84 @@ const TIMED = ['title', 'section', 'details', 'assignee', 'due', 'status', 'dele
 const COLORS = ['blue', 'yellow', 'purple', 'green', 'orange', 'pink', 'teal', 'gray'];
 const BOARD = 'family-board'; // the itemId of notes in the box at the top of the list
 const EXTRAS = 'family-done'; // ...and of finished things that were never on the checklist
+const CONTACT_FIELDS = ['name', 'role', 'phone', 'email', 'info', 'updatedBy', 'deleted'];
 const LIMITS = {
   doneBy: 40,
   title: 200, section: 80, details: 3000, assignee: 40, text: 3000,
   name: 100, role: 100, phone: 40, email: 120, info: 2000,
 };
-const MIN_PASSWORD = 8;
-const MAX_TRIES = 10;
-const LOCKOUT_SECONDS = 600;
+const MIN_PASSCODE = 8;
+const MAX_MISSES = 30;
+// Starter items are known to phones by their position in the list ("n"), which works because rows are
+// never removed. If the starter list is ever reordered, raise this, or older copies would be mixed up.
+const VERSION = 2;
 
-/* ---------- Web page ---------- */
+/* ---------- Google web app ---------- */
+
+/** Run this once from the editor. It makes the Google Sheet and its tabs. */
+function setup() {
+  const pass = String(props_().getProperty('PASSCODE') || '').trim();
+  if (pass.length < MIN_PASSCODE) {
+    throw new Error('Almost done: under Project Settings > Script properties, add PASSCODE with at least ' + MIN_PASSCODE + ' characters. Then run setup again.');
+  }
+  createTables_();
+}
 
 function doGet() {
-  return HtmlService.createHtmlOutputFromFile('Index')
-    .setTitle('Family Checklist')
-    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+  return ContentService.createTextOutput('This is where the Family Checklist saves. Please open the website instead.');
 }
 
-/* ---------- Menu in the Google Sheet (owner only: getUi() fails on the web page) ---------- */
-
-function onOpen() {
-  SpreadsheetApp.getUi().createMenu('Family Checklist')
-    .addItem('Set up the checklist', 'setUp')
-    .addItem('Change the password', 'changePassword')
-    .addToUi();
-}
-
-function setUp() {
-  const ui = SpreadsheetApp.getUi();
-  if (props_().getProperty('hash')) {
-    ui.alert('The checklist is already set up. To pick a new password, use "Change the password".');
-    return;
-  }
-  if (!askForPassword_(ui)) return;
-  createTables_();
-  ui.alert('The checklist is ready. Next, go back to the setup guide and do the "Deploy" step.');
-}
-
-function changePassword() {
-  const ui = SpreadsheetApp.getUi();
-  if (askForPassword_(ui)) ui.alert('Password changed. Everyone will need to sign in again with the new one.');
-}
-
-function askForPassword_(ui) {
-  const answer = ui.prompt('Choose a family password',
-    'At least ' + MIN_PASSWORD + ' characters. Avoid names and birthdays.', ui.ButtonSet.OK_CANCEL);
-  if (answer.getSelectedButton() !== ui.Button.OK) return false;
-  const password = answer.getResponseText().trim();
-  if (password.length < MIN_PASSWORD) {
-    ui.alert('That password is too short, so nothing was changed. Please try again.');
-    return false;
-  }
-  savePassword_(password);
-  return true;
-}
-
-/** Someone typed directly in the Sheet: make open pages reload. */
-function onEdit() {
-  bumpRev_();
-}
-
-/* ---------- Called by the web page ---------- */
-
-function signIn(password, name) {
-  name = clean_(name, LIMITS.assignee);
-  if (!name) return { error: 'Please type your name.' };
-  const lock = LockService.getScriptLock();
-  if (!lock.tryLock(10000)) return { error: 'The list is busy. Please try again.' };
+function doPost(e) {
+  let r;
   try {
-    const p = props_().getProperties();
-    if (!p.hash) return { error: 'The checklist has not been set up yet.' };
-    const cache = CacheService.getScriptCache();
-    const tries = Number(cache.get('tries') || 0);
-    if (tries >= MAX_TRIES) return { error: 'Too many wrong passwords. Please wait 10 minutes and try again.' };
-    if (hash_(String(password || '').trim(), p.salt) !== p.hash) {
-      cache.put('tries', String(tries + 1), LOCKOUT_SECONDS);
-      return { error: 'That password is not right. Please check it and try again.' };
+    r = sync_(JSON.parse(e.postData.contents));
+  } catch (err) {
+    console.error(err);
+    r = { ok: false, error: 'The Google Sheet could not save that. It will try again.' };
+  }
+  return ContentService.createTextOutput(JSON.stringify(r)).setMimeType(ContentService.MimeType.JSON);
+}
+
+/** A phone sends what it has (if anything changed) and gets back what it's missing (if anything did). */
+function sync_(b) {
+  const no = refuse_(b.pass);
+  if (no) return { ok: false, auth: true, error: no };
+  if (!b.pack && b.rev && String(b.rev) === props_().getProperty('rev')) return { ok: true, rev: b.rev };
+  const sent = b.pack ? check_(b.pack) : null;
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return { ok: false, error: 'The list is busy. It will try again.' };
+  try {
+    if (sent && merge_(sent).touched) {
+      bumpRev_();
+      SpreadsheetApp.flush();
     }
-    cache.remove('tries');
-    migrate_();
-    name = ensurePerson_(name).name;
-    return { token: p.token, name: name, state: state_() };
+    return { ok: true, rev: props_().getProperty('rev'), pack: pack_('', true, true) };
   } finally {
     lock.releaseLock();
   }
 }
 
-function getState(token, rev) {
-  const p = props_().getProperties();
-  if (!allowed_(p, token)) return { signedOut: true };
-  return p.rev === String(rev) ? { same: true } : { state: state_() };
+function refuse_(pass) {
+  const right = String(props_().getProperty('PASSCODE') || '').trim();
+  if (right.length < MIN_PASSCODE) return 'The family passcode has not been set up yet.';
+  const cache = CacheService.getScriptCache();
+  const misses = Number(cache.get('misses') || 0);
+  if (misses >= MAX_MISSES) return 'Too many wrong passcodes. Please wait ten minutes and try again.';
+  if (typeof pass === 'string' && pass.trim() === right) return '';
+  cache.put('misses', String(misses + 1), 600);
+  return 'That passcode is not right. Please try again.';
 }
 
-/** Every change goes through here, one at a time, so two people can't overwrite each other's rows. */
-function change(token, name, op) {
-  if (!allowed_(props_().getProperties(), token)) return { signedOut: true };
-  name = clean_(name, LIMITS.assignee) || 'Someone';
+/** Makes one change and returns the new list, or { error }. */
+function change_(who, op) {
+  who = clean_(who, LIMITS.assignee) || 'Someone';
   op = op || {};
-  const lock = LockService.getScriptLock();
-  if (!lock.tryLock(15000)) return { error: 'The list is busy. Please try again.' };
-  try {
-    const action = Object.prototype.hasOwnProperty.call(ACTIONS_, op.type) && ACTIONS_[op.type];
-    if (!action) return { error: 'Unknown change.' };
-    const problem = action(name, op);
-    if (problem) return { error: problem };
-    SpreadsheetApp.flush();
-    bumpRev_();
-    return { state: state_() };
-  } finally {
-    lock.releaseLock();
-  }
+  const action = Object.prototype.hasOwnProperty.call(ACTIONS_, op.type) && ACTIONS_[op.type];
+  if (!action) return { error: 'Unknown change.' };
+  const problem = action(who, op);
+  if (problem) return { error: problem };
+  bumpRev_();
+  return { state: state_() };
 }
 
 /* ---------- Changes ---------- */
@@ -245,6 +214,7 @@ const ACTIONS_ = {
   setDate: function (who, op) {
     if (op.date !== '' && !isDate_(op.date)) return 'That date is not valid.';
     props_().setProperty('dateOfDeath', op.date);
+    props_().setProperty('dateAt', String(Math.max(secs_(), Number(props_().getProperty('dateAt') || 0) + 1)));
     log_(who, op.date ? 'set the date of death' : 'cleared the date of death');
   },
 };
@@ -342,6 +312,255 @@ function migrate_() {
   savePeople_(people_());
 }
 
+/* ---------- Combining two copies of the list ---------- */
+
+function starters_() {
+  return starterItems_().map(function (item, n) { return Object.assign({ status: 'todo', num: String(n + 1) }, item); });
+}
+
+/** Everything that differs from a fresh list. extras: notes and contacts too. log: recent changes too. */
+function pack_(by, extras, log) {
+  const items = read_('Items');
+  const count = starterItems_().length;
+  const p = props_().getProperties();
+  const place = {};
+  items.forEach(function (item, n) { place[item.id] = n; });
+  const out = {
+    v: VERSION, by: by, date: p.dateOfDeath || '', dateAt: Number(p.dateAt) || 0, people: people_(), notes: [], contacts: [],
+    items: items.map(function (r, n) {
+      const t = times_(r.times);
+      const keys = Object.keys(t);
+      if (!keys.length) return null;
+      const o = n < count ? { n: n } : { id: r.id, num: r.num, by: r.createdBy };
+      o.t = t;
+      o.f = {};
+      keys.forEach(function (k) { o.f[k] = r[k]; });
+      if (r.doneAt) Object.assign(o, { doneBy: r.doneBy, doneAt: secs_(r.doneAt) });
+      return o;
+    }).filter(Boolean),
+  };
+  if (extras) {
+    out.notes = read_('Notes').map(function (r) {
+      const n = place[r.itemId];
+      const o = { id: r.id, who: r.who, at: secs_(r.at), text: r.deleted ? '' : r.text, deleted: r.deleted };
+      if (n < count) o.n = n; else o.item = r.itemId;
+      if (r.date) o.date = r.date;
+      return o;
+    });
+    out.contacts = read_('Contacts').map(function (r) {
+      const o = { id: r.id, at: secs_(r.updatedAt) };
+      CONTACT_FIELDS.forEach(function (c) { if (r[c]) o[c] = r[c]; });
+      return o;
+    });
+  }
+  if (log) out.log = recentActivity_(60);
+  return out;
+}
+
+/** What arrives could have been written by anyone, so keep only known fields with sensible values. */
+function check_(p) {
+  const list = Array.isArray;
+  if (!p || (p.v !== 1 && p.v !== VERSION) || !list(p.items) || !list(p.notes) || !list(p.contacts)) throw new Error('unreadable');
+  const starters = starters_();
+  const now = secs_();
+  const at = function (x) { return Math.min(Math.max(Math.floor(Number(x)) || 0, 0), now); };
+  const thing = function (r) { return r && typeof r === 'object'; };
+  const starter = function (r) { return Number.isInteger(r.n) && r.n >= 0 && r.n < starters.length; };
+  const has = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
+  const fields = function (r, cols) {
+    const out = {};
+    cols.forEach(function (c) { if (has(r, c)) out[c] = c === 'deleted' ? (r[c] ? 'yes' : '') : clean_(r[c], LIMITS[c] || 40); });
+    return out;
+  };
+  const by = clean_(p.by, 40) || 'Someone';
+  return {
+    by: by, date: isDate_(p.date) ? p.date : '', dateAt: at(p.dateAt),
+    people: (list(p.people) ? p.people : []).slice(0, 50).filter(thing).map(function (x) {
+      return { name: clean_(x.name, 40), color: x.color, tag: clean_(x.tag, 45), at: at(x.at), deleted: x.deleted ? 'yes' : '' };
+    }).filter(function (x) { return x.name && COLORS.indexOf(x.color) >= 0 && /^[A-Z0-9]+$/.test(x.tag); }),
+    items: p.items.slice(0, 1000).filter(function (r) { return thing(r) && (starter(r) || validId_(r.id)); }).map(function (r) {
+      const old = p.v === 1; // had a single time for the whole item
+      const own = !starter(r);
+      const f = fields(old ? Object.assign(own ? { status: 'todo', section: 'Other' } : {}, r) : r.f || {}, TIMED);
+      const t = {};
+      Object.keys(f).forEach(function (k) { t[k] = at(old ? r.at : (r.t || {})[k]); });
+      const over = f.status === 'done' || f.status === 'na';
+      return {
+        n: own ? -1 : r.n, id: r.id, num: /^\d{1,5}-[A-Z0-9]{1,45}$/.test(r.num) ? r.num : '', by: clean_(old ? r.createdBy : r.by, 40) || by, f: f, t: t,
+        doneBy: over ? clean_(old ? r.updatedBy : r.doneBy, 40) || by : '', doneAt: over ? at(old ? r.at : r.doneAt) : 0,
+      };
+    }).filter(function (r) {
+      return (r.n >= 0 || (r.f.title && r.f.section)) && r.f.title !== '' && r.f.section !== '' &&
+        (!has(r.f, 'status') || has(STATUSES, r.f.status)) && validDue_(r.f.due);
+    }),
+    notes: p.notes.slice(0, 3000).filter(function (r) { return thing(r) && validId_(r.id) && (starter(r) || validId_(r.item)); }).map(function (r) {
+      return {
+        id: r.id, n: starter(r) ? r.n : -1, item: r.item, who: clean_(r.who, 40), at: at(r.at), text: clean_(r.text, LIMITS.text),
+        deleted: r.deleted ? 'yes' : '', date: r.date === 'none' || isDate_(r.date) ? r.date : '',
+      };
+    }),
+    contacts: p.contacts.slice(0, 500).filter(function (r) { return thing(r) && validId_(r.id) && r.name; }).map(function (r) {
+      return { id: r.id, at: at(r.at), f: fields(r, CONTACT_FIELDS) };
+    }),
+    log: (list(p.log) ? p.log : []).slice(0, 100).filter(thing).map(function (r) {
+      return { at: at(secs_(r.at)) ? new Date(r.at).toISOString() : '', who: clean_(r.who, 40), text: clean_(r.text, 300) };
+    }).filter(function (r) { return r.at && r.text; }),
+  };
+}
+
+/**
+ * Each part of an item (done, who, date, name...) is compared on its own, and the newest wins.
+ * trust: p came from the Google Sheet, which settles numbers and automatic colors for everyone.
+ * Returns changed (things a person would notice) and touched (whether anything was written).
+ */
+function merge_(p, trust) {
+  const iso = function (n) { return new Date(n * 1000).toISOString(); };
+  let changed = mergePeople_(p.people, trust);
+  let touched = changed > 0;
+  const items = read_('Items');
+  const where = {};
+  items.forEach(function (item, i) { where[item.id] = i; });
+  let wrote = false;
+  p.items.forEach(function (r) {
+    let i = r.n >= 0 ? r.n : where[r.id];
+    const isNew = i === undefined;
+    if (isNew) {
+      i = items.length;
+      items.push({ id: r.id, status: 'todo', createdBy: r.by, num: r.num || nextNumber_(items, r.by) });
+      where[r.id] = i;
+    }
+    const item = items[i];
+    const times = times_(item.times);
+    let differs = isNew;
+    let newer = isNew;
+    Object.keys(r.f).forEach(function (k) {
+      const mine = times[k] || 0;
+      const had = item[k] || '';
+      // On an exact tie both copies must pick the same answer, so it can't depend on whose copy it is.
+      if (r.t[k] < mine || (r.t[k] === mine && r.f[k] <= had)) return;
+      if (had !== r.f[k]) differs = true;
+      newer = true;
+      item[k] = r.f[k];
+      times[k] = r.t[k];
+      if (k === 'status') {
+        item.doneBy = r.doneBy;
+        item.doneAt = r.doneAt ? iso(r.doneAt) : '';
+      }
+      if (k === 'assignee' && r.f[k]) ensurePerson_(r.f[k]);
+    });
+    if (!isNew && r.n < 0 && r.num && r.num !== item.num) {
+      const a = parseInt(r.num, 10);
+      const b = parseInt(item.num, 10);
+      if (trust || a < b || (a === b && r.num < item.num)) {
+        item.num = r.num;
+        differs = newer = true;
+      }
+    }
+    if (!newer) return;
+    wrote = true;
+    item.times = JSON.stringify(times);
+    if (differs) {
+      changed++;
+      item.updatedBy = p.by;
+      item.updatedAt = iso(Object.keys(times).reduce(function (max, k) { return Math.max(max, times[k]); }, 0));
+    }
+  });
+  if (settleNumbers_(items)) wrote = true;
+  if (wrote) write_('Items', 2, items);
+  touched = touched || wrote;
+
+  const notes = read_('Notes');
+  const noteAt = {};
+  notes.forEach(function (n, i) { noteAt[n.id] = i; });
+  wrote = false;
+  p.notes.forEach(function (r) {
+    const old = notes[noteAt[r.id]];
+    if (old) {
+      if (!r.deleted || old.deleted) return;
+      old.deleted = 'yes';
+      changed++;
+    } else {
+      const itemId = r.n >= 0 ? items[r.n].id : r.item;
+      if (itemId !== BOARD && itemId !== EXTRAS && where[itemId] === undefined) return;
+      noteAt[r.id] = notes.length;
+      notes.push({ id: r.id, itemId: itemId, who: r.who, at: iso(r.at), text: r.text, deleted: r.deleted, date: r.date });
+      if (!r.deleted) changed++;
+    }
+    wrote = true;
+  });
+  if (wrote) write_('Notes', 2, notes);
+  touched = touched || wrote;
+
+  const contacts = read_('Contacts');
+  wrote = false;
+  p.contacts.forEach(function (r) {
+    const old = contacts.filter(function (c) { return c.id === r.id; })[0];
+    if (old && secs_(old.updatedAt) >= r.at) return;
+    const next = Object.assign({ id: r.id }, r.f, { updatedAt: iso(r.at) });
+    if (old) contacts[contacts.indexOf(old)] = next; else contacts.push(next);
+    wrote = true;
+    changed++;
+  });
+  if (wrote) write_('Contacts', 2, contacts);
+  touched = touched || wrote;
+
+  const dateAt = Number(props_().getProperty('dateAt')) || 0;
+  const date = props_().getProperty('dateOfDeath') || '';
+  if (p.date !== date && (p.dateAt > dateAt || (p.date && !date && !dateAt))) {
+    props_().setProperty('dateOfDeath', p.date);
+    props_().setProperty('dateAt', String(p.dateAt));
+    changed++;
+    touched = true;
+  }
+
+  if (p.log && p.log.length) {
+    const key = function (r) { return r.at + '|' + r.who + '|' + r.text; };
+    const seen = {};
+    recentActivity_(300).forEach(function (r) { seen[key(r)] = true; });
+    const fresh = p.log.filter(function (r) { return !seen[key(r)]; }).reverse();
+    if (fresh.length) {
+      append_('Activity', fresh);
+      touched = true;
+    }
+  }
+  return { changed: changed, touched: touched, by: p.by };
+}
+
+function mergePeople_(theirs, trust) {
+  const all = people_();
+  const before = JSON.stringify(all);
+  theirs.forEach(function (p) {
+    const old = person_(all, p.name);
+    if (!old) {
+      const clash = all.some(function (x) { return x.tag === p.tag; });
+      all.push(Object.assign({}, p, clash ? { tag: newTag_(all, p.name) } : {}));
+    } else if (p.at > old.at || (trust && p.at === old.at)) {
+      Object.assign(old, { name: p.name, color: p.color, deleted: p.deleted, at: p.at });
+    }
+  });
+  // A color the app picked by itself gives way to one somebody chose.
+  all.forEach(function (p) {
+    if (!p.at && !p.deleted && all.some(function (x) { return x !== p && !x.deleted && x.color === p.color; })) p.color = freeColor_(all);
+  });
+  if (JSON.stringify(all) === before) return 0;
+  savePeople_(all);
+  return 1;
+}
+
+/** Two people can share an initial on different phones. The same item gives way in every copy. */
+function settleNumbers_(items) {
+  const count = starterItems_().length;
+  const seen = {};
+  let moved = false;
+  items.slice(0, count).concat(items.slice(count).sort(function (a, b) { return a.id < b.id ? -1 : 1; })).forEach(function (item) {
+    const own = item.num;
+    for (let k = 2; seen[item.num]; k++) item.num = own + k;
+    seen[item.num] = true;
+    if (item.num !== own) moved = true;
+  });
+  return moved;
+}
+
 /* ---------- Reading and writing the Sheet ---------- */
 
 function state_() {
@@ -358,14 +577,25 @@ function state_() {
   };
 }
 
+/** The Sheet this script belongs to. If it has none, one is made in Drive. */
+function book_() {
+  const own = SpreadsheetApp.getActiveSpreadsheet();
+  if (own) return own;
+  const id = props_().getProperty('SHEET');
+  if (id) return SpreadsheetApp.openById(id);
+  const made = SpreadsheetApp.create('Family Checklist');
+  props_().setProperty('SHEET', made.getId());
+  return made;
+}
+
 function sheet_(name) {
-  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(name);
+  const sheet = book_().getSheetByName(name);
   if (!sheet) throw new Error('The "' + name + '" tab is missing from the Google Sheet.');
   return sheet;
 }
 
 function createTables_() {
-  const book = SpreadsheetApp.getActiveSpreadsheet();
+  const book = book_();
   Object.keys(TABLES).forEach(function (name) {
     if (book.getSheetByName(name)) return;
     const cols = TABLES[name];
@@ -399,7 +629,8 @@ function recentActivity_(count) {
   const n = Math.min(count, last - 1);
   if (n < 1) return [];
   return sheet.getRange(last - n + 1, 1, n, TABLES.Activity.length).getDisplayValues()
-    .map(function (row) { return toRecord_(TABLES.Activity, row); }).reverse();
+    .map(function (row) { return toRecord_(TABLES.Activity, row); })
+    .sort(function (a, b) { return a.at < b.at ? 1 : a.at > b.at ? -1 : 0; });
 }
 
 function find_(name, id) {
@@ -443,24 +674,6 @@ function props_() { return PropertiesService.getScriptProperties(); }
 
 function bumpRev_() {
   props_().setProperty('rev', String(Number(props_().getProperty('rev') || 0) + 1));
-}
-
-function allowed_(p, token) { return Boolean(p.token) && typeof token === 'string' && token === p.token; }
-
-function savePassword_(password) {
-  const salt = Utilities.getUuid();
-  props_().setProperties({
-    salt: salt,
-    hash: hash_(password, salt),
-    token: Utilities.getUuid() + Utilities.getUuid(), // a new token signs everyone out
-  });
-}
-
-function hash_(password, salt) {
-  let bytes = Utilities.computeHmacSha256Signature(password, salt);
-  const key = Utilities.newBlob(salt).getBytes();
-  for (let i = 0; i < 200; i++) bytes = Utilities.computeHmacSha256Signature(bytes, key);
-  return Utilities.base64Encode(bytes);
 }
 
 function clean_(value, max) {

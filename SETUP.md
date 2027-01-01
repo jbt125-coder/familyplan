@@ -1,42 +1,27 @@
-# Setting up the Family Checklist
+# Setting up automatic saving
 
-**Want to try it alone first?** On [`app.html`](app.html), click **Download raw file**, then open the downloaded file on a computer.
-It needs no Google setup, saves only in that browser, and can send your list to family as a link. What you enter there does not carry over to the family version.
+One person does this once, and a computer is easiest. Everyone else only needs the website and the passcode.
+This is its own Google project. It doesn't touch any other project you have.
 
-For the family version, one person does this once, on a computer. It takes a free Google account and about 10 steps.
-Everyone else only needs the link and the password.
+## 1. Make the project
+1. Go to https://script.google.com and choose **New project**. Name it **Family Checklist**.
+2. Delete what is there, paste in all of [`google-app/Code.gs`](google-app/Code.gs), and save.
 
-## 1. Create the Google Sheet
-1. Go to https://sheets.new and name the sheet **Family Checklist**.
-2. In its menu, choose **Extensions > Apps Script**. A code page opens in a new tab.
+## 2. Choose the passcode
+1. Open **Project Settings** (the cog on the left). Under **Script properties**, add a property named `PASSCODE`.
+2. Its value is the family passcode, at least 8 characters. Never put it in this repository, because anyone can read it.
 
-## 2. Paste in the two files
-1. Open [`google-app/Code.gs`](google-app/Code.gs) here on GitHub and click the **Copy raw file** button (two small squares, top right of the code).
-2. On the Apps Script page, open **Code.gs**, delete everything in it, and paste.
-3. Next to **Files**, click **+**, choose **HTML**, and name it exactly `Index` (capital I, without ".html").
-4. Copy [`google-app/Index.html`](google-app/Index.html) the same way, delete what's in the new file, and paste.
-5. Click the **Save** icon.
-
-## 3. Choose the password
-1. Return to the Google Sheet tab and **reload the page**. After a few seconds a **Family Checklist** menu appears.
-2. Choose **Family Checklist > Set up the checklist**.
-3. Google asks for permission. Choose your account. You will probably see "Google hasn't verified this app". That is expected, because this is your own private copy. Click **Advanced**, then **Go to (project name)**, then allow it. It asks only for access to this one sheet.
-4. If nothing happens afterward, choose **Set up the checklist** again. Type a family password of at least 8 characters.
+## 3. Make the Google Sheet
+1. Go back to the editor, choose `setup` in the menu at the top, and press **Run**.
+2. Allow access when Google asks. Google may warn that the app is not verified. It is your own script, so choose **Advanced**, then continue.
+3. A sheet named **Family Checklist** appears in your Google Drive. Don't share it, because it needs no passcode.
 
 ## 4. Get the link
-1. On the Apps Script page, choose **Deploy > New deployment**.
-2. Click the gear and choose **Web app**.
-3. Set **Execute as** to **Me** and **Who has access** to **Anyone** (not "Anyone with Google account").
-4. Click **Deploy** and copy the **Web app URL**, which ends in `/exec`. That is the family's link.
-5. Open it, sign in, and add the date of death under **More**.
+1. Choose **Deploy > New deployment > Web app**.
+2. Set **Execute as** to **Me** and **Who has access** to **Anyone**. Deploy.
+3. Copy the link ending in `/exec` into `google-app/web-app-url.txt`, then run `node solo/build.js`.
 
-## 5. Share it
-Send the link to the family. Send the password separately, for example by phone call.
-**Don't share the Google Sheet itself**, because it needs no password once shared.
-
-## If something goes wrong
-- **"Unable to open the file" from Google:** this can happen when a browser is signed in to several Google accounts. Open the link in a private window.
-- **Family is asked to sign in to Google:** in **Deploy > Manage deployments**, check that access is **Anyone**.
-- **Someone shouldn't have access anymore:** choose **Family Checklist > Change the password** in the Sheet. This signs everyone out.
-- **Updating the app later:** paste in the new code, save, then **Deploy > Manage deployments > pencil > Version: New version > Deploy**. This keeps the same link and all your data. "New deployment" would create a different link.
-- **Undoing a serious mistake:** in the Sheet, use **File > Version history**.
+## Later
+- **New code:** paste it in, save, then **Deploy > Manage deployments > Edit > New version**. This keeps the same link.
+- **Change the passcode:** edit `PASSCODE` under **Script properties**. Every phone asks for the new one.
+- **Undo a serious mistake:** in the Google Sheet, use **File > Version history**. Phones that already have the mistake can send it back, so ask for help first.

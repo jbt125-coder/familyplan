@@ -20,12 +20,18 @@ const BAD_LINK = "That link is incomplete or can't be read. Ask for it to be sen
 const mergedText = r => r.changed ? 'Updated with ' + r.by + "'s latest changes." : 'You already have everything from ' + r.by + '.';
 
 function gateNames(people) {
-  $('gate-names').replaceChildren(...people.map(p => el('button', { type: 'button', className: 'c-' + p.color, onclick() { $('g-name').value = p.name; $('signin').requestSubmit(); } }, p.name)));
+  $('gate-names').replaceChildren(...people.map(p => el('button', { type: 'button', className: 'c-' + p.color, onclick() { $('g-name').value = p.name; if (solo.shared && !$('g-pass').value) $('g-pass').focus(); else $('signin').requestSubmit(); } }, p.name)));
 }
 
 /** Runs before the page starts. Someone new signs in first; then signIn adds the update. */
 async function takeLink() {
   gateNames(solo.people());
+  if (solo.shared) {
+    $('gate-text').textContent = token && !solo.ready()
+      ? 'Your list now saves for the whole family. Enter the family passcode once to turn it on. Everything here is kept.'
+      : 'Enter your name and the family passcode. Everyone sees the same list.';
+    if (!solo.ready()) token = '';
+  }
   if (!location.hash.startsWith('#u=')) return '';
   const text = location.hash;
   history.replaceState(null, '', location.pathname + location.search);
@@ -33,7 +39,7 @@ async function takeLink() {
   try { pack = await readLink(text); } catch { return BAD_LINK; }
   if (token) return mergedText(solo.merge(pack));
   solo.waiting = pack;
-  $('gate-text').textContent = pack.by + ' sent you the family checklist. Tap or type your name to open it.';
+  $('gate-text').textContent = pack.by + ' sent you the family checklist. Tap or type your name' + (solo.shared ? ' and enter the family passcode' : '') + ' to open it.';
   gateNames(pack.people.filter(p => !p.deleted));
   return '';
 }
@@ -75,6 +81,26 @@ function openShare() {
   });
   build();
 }
+/* ---- Saving for everyone ---- */
+for (const x of document.querySelectorAll('[data-when]')) x.hidden = (x.dataset.when === 'shared') !== solo.shared;
+$('g-pass').required = solo.shared;
+solo.onchange = () => { if (token) poll(); };
+solo.onauth = text => { if (token) signedOut(text); };
+solo.onstatus = (status, text) => {
+  $('saved').className = status === 'saved' || status === 'saving' ? '' : 'warn';
+  $('saved').textContent = {
+    saved: '✓ Saved for everyone', saving: 'Saving…',
+    offline: "Saved on this phone. It will send when you're back online.",
+    problem: 'Saved on this phone. ' + (text || 'It will try again.'),
+  }[status];
+};
+$('invite').onclick = async () => {
+  const text = 'Open our family checklist: ' + HOME;
+  try {
+    if (navigator.share) await navigator.share({ title: 'Family Checklist', url: HOME });
+    else { await navigator.clipboard.writeText(text); toast('Link copied. Paste it into a text message.'); }
+  } catch (e) { if (e.name !== 'AbortError') toast('The address is ' + HOME); }
+};
 $('share').onclick = $('share2').onclick = openShare;
 $('paste-go').onclick = async () => {
   try {

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- Made by solo/build.js. Edit google-app/ and rebuild instead of editing this file. -->
 <title>Family Checklist</title>
-<meta name="claude:search" content="A checklist for handling finances and paperwork after a father's death in Florida. Check off items, add new ones, set due dates, keep notes and contacts, read about the stages of grief, and send the latest list to family as a link. White page with a dark green header and tabs.">
+<meta name="claude:search" content="A checklist for handling finances and paperwork after a father's death in Florida. Check off items, add new ones, set due dates, keep notes and contacts, read about the stages of grief, and share one list with the family. White page with a dark green header and tabs.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="apple-mobile-web-app-title" content="Checklist">
 <base target="_blank">
@@ -107,6 +107,7 @@ main.wrap { padding-top: 16px; padding-bottom: 110px; }
 .swatches button[aria-pressed=true] { border-color: var(--ink); font-weight: 700; }
 .num { font-weight: 700; margin-right: 6px; }
 #add { position: fixed; right: max(16px, calc(50vw - 394px)); bottom: 20px; min-height: 54px; border-radius: 27px; padding: 0 24px; box-shadow: 0 3px 12px #0005; z-index: 2; }
+#saved { font-size: 15px; color: var(--soft); } #saved.warn { background: #fff4d6; color: var(--ink); border-radius: 10px; padding: 10px 14px; }
 #more h2, #grief h2, #completed h2, #calendar h2 { font-size: 20px; margin: 28px 0 8px; } #more h2:first-child, #grief h2:first-child, #completed h2:first-child, #calendar h2:first-child { margin-top: 0; }
 #grief .para + .para { margin-top: 10px; } #grief ul { margin: 0; padding-left: 22px; } #grief li { margin-bottom: 8px; }
 #grief summary { min-height: 48px; padding: 11px 0; cursor: pointer; font-weight: 700; } #grief details { border-bottom: 1px solid var(--line); padding-bottom: 4px; } #grief details .para { margin-bottom: 12px; }
@@ -158,7 +159,7 @@ dialog details { margin-top: 16px; } dialog summary { min-height: 44px; padding:
     <p class="soft" id="gate-text">No password needed. What you enter stays on this device unless you send it to someone.</p>
     <div id="gate-names" class="swatches"></div>
     <label>Your name<input id="g-name" autocomplete="given-name" maxlength="40" required></label>
-    <input id="g-pass" type="hidden">
+    <label data-when="shared">Family passcode<input id="g-pass" type="password" autocomplete="current-password"></label>
     <p id="g-error" class="error" role="alert" hidden></p>
     <button class="main">Open the checklist</button>
   </form>
@@ -178,7 +179,8 @@ dialog details { margin-top: 16px; } dialog summary { min-height: 44px; padding:
     <button role="tab" data-tab="more">More</button>
   </div></nav>
   <main class="wrap">
-    <div class="notice row"><span style="flex:1 1 180px">Saved only on this device.</span><button id="share" class="main">Send my latest</button></div>
+    <div data-when="shared" id="saved" role="status">Connecting…</div>
+    <div data-when="solo" class="notice row"><span style="flex:1 1 180px">Saved only on this device.</span><button id="share" class="main">Send my latest</button></div>
     <p id="offline" class="notice" role="status" hidden>Can't reach the list right now. What you see may be out of date. Trying again…</p>
     <div id="list">
       <div id="need-date" class="notice" hidden>
@@ -262,13 +264,16 @@ dialog details { margin-top: 16px; } dialog summary { min-height: 44px; padding:
       <p class="soft">Used to work out due dates for everyone.</p>
       <div class="row" style="margin-top:8px"><input id="dod" type="date" aria-label="Date of death" style="width:200px"><button id="save-dod" class="main">Save date</button></div>
       <button id="print" hidden></button>
-      <h2>Share with family</h2>
+      <div data-when="shared"><h2>Invite family</h2>
+      <p class="soft">Send the website address. Tell them the passcode separately, such as by phone.</p>
+      <button id="invite" class="main" style="margin-top:8px">Invite family</button></div>
+      <div data-when="solo"><h2>Share with family</h2>
       <p class="soft">Text a link with your latest checklist. Family can send theirs back the same way.</p>
       <button id="share2" class="main" style="margin-top:8px">Send my latest</button>
       <label>Got a link? Tapping it normally adds the changes. If you use the Home Screen version, copy the link and paste it here instead.<input id="paste" autocomplete="off" placeholder="Paste the link"></label>
-      <button id="paste-go" style="margin-top:8px">Add those changes</button>
+      <button id="paste-go" style="margin-top:8px">Add those changes</button></div>
       <h2>Keep private numbers out</h2>
-      <p>Anyone who has a link you sent can read what is in it. Don't add Social Security numbers, full account numbers or passwords.</p>
+      <p>Anyone with the passcode or your link can read this list. Don't add Social Security numbers, full account numbers or passwords.</p>
       <h2>Good to know</h2>
       <p>This list is a general guide for Florida, not legal or tax advice. Laws change, so confirm deadlines with an attorney or CPA.</p>
       <h2>Recent changes</h2><div id="activity"></div>
@@ -276,8 +281,8 @@ dialog details { margin-top: 16px; } dialog summary { min-height: 44px; padding:
       <h2>Signed in as <span id="me"></span></h2>
       <button id="signout">Sign in with another name</button>
       <h2>Start over</h2>
-      <p class="soft">Erases everything you entered in this list on this device.</p>
-      <button id="reset" class="danger" style="margin-top:8px" onclick="if (this.dataset.sure) soloReset(); else { this.dataset.sure = 1; this.textContent = 'Tap again to erase everything'; }">Erase and start over</button>
+      <p class="soft" data-when="solo">Erases everything you entered in this list on this device.</p><p class="soft" data-when="shared">Clears the copy on this phone and signs out. The family list is not erased.</p>
+      <button id="reset" class="danger" style="margin-top:8px" onclick="if (solo.unsent()) this.textContent = 'Some changes have not been sent yet. Try again in a moment.'; else if (this.dataset.sure) soloReset(); else { this.dataset.sure = 1; this.textContent = 'Tap again to confirm'; }">Erase and start over</button>
     </div>
   </main>
   <button id="add" class="main">+ Add item</button>
@@ -288,12 +293,17 @@ dialog details { margin-top: 16px; } dialog summary { min-height: 44px; padding:
 <div id="printout"></div>
 
 <script>
-// Solo trial: runs Code.gs inside the page, with this browser's storage in place of Google.
+// Runs Code.gs inside the page with this phone's storage, and keeps it the same as the family's Google Sheet.
 window.google = (() => {
+  const API_URL = ''; // from google-app/web-app-url.txt. Empty: the list stays on this device and is sent by link.
   const KEY = 'fc-solo-data';
   let data = { sheets: {}, props: {} };
   try { data = JSON.parse(localStorage.getItem(KEY)) || data; } catch {}
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch {} };
+  const saved = {
+    get: k => { try { return localStorage.getItem(k) || ''; } catch { return ''; } },
+    set: (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch {} },
+  };
 
   const wrap = rows => ({
     getLastRow: () => rows.length, getMaxRows: () => 1e6, setFrozenRows() {},
@@ -315,14 +325,15 @@ window.google = (() => {
     getProperty: k => data.props[k] ?? null, getProperties: () => ({ ...data.props }),
     setProperty(k, v) { data.props[k] = String(v); },
   };
-  const app = (function (SpreadsheetApp, PropertiesService, LockService, Utilities) {
+  const app = (function (SpreadsheetApp, PropertiesService, Utilities) {
 /**
- * Family Checklist: a shared, password-protected list stored in this Google Sheet.
+ * Family Checklist: keeps everyone's list the same, in a Google Sheet you own.
+ * Setup steps are in SETUP.md. The passcode is NOT in this file: it lives in
+ * Project Settings > Script properties, as PASSCODE.
  *
- * Every function whose name does NOT end in "_" can be called by any visitor to
- * the web page, so each of those must check the token or be harmless without one.
- *
- * @OnlyCurrentDoc
+ * The website runs this same file inside the page, against the phone's own storage,
+ * and the two copies are combined by sync_ below. So whenever this file changes, also
+ * paste it into Google and deploy a new version.
  */
 
 const TABLES = {
@@ -338,116 +349,84 @@ const TIMED = ['title', 'section', 'details', 'assignee', 'due', 'status', 'dele
 const COLORS = ['blue', 'yellow', 'purple', 'green', 'orange', 'pink', 'teal', 'gray'];
 const BOARD = 'family-board'; // the itemId of notes in the box at the top of the list
 const EXTRAS = 'family-done'; // ...and of finished things that were never on the checklist
+const CONTACT_FIELDS = ['name', 'role', 'phone', 'email', 'info', 'updatedBy', 'deleted'];
 const LIMITS = {
   doneBy: 40,
   title: 200, section: 80, details: 3000, assignee: 40, text: 3000,
   name: 100, role: 100, phone: 40, email: 120, info: 2000,
 };
-const MIN_PASSWORD = 8;
-const MAX_TRIES = 10;
-const LOCKOUT_SECONDS = 600;
+const MIN_PASSCODE = 8;
+const MAX_MISSES = 30;
+// Starter items are known to phones by their position in the list ("n"), which works because rows are
+// never removed. If the starter list is ever reordered, raise this, or older copies would be mixed up.
+const VERSION = 2;
 
-/* ---------- Web page ---------- */
+/* ---------- Google web app ---------- */
+
+/** Run this once from the editor. It makes the Google Sheet and its tabs. */
+function setup() {
+  const pass = String(props_().getProperty('PASSCODE') || '').trim();
+  if (pass.length < MIN_PASSCODE) {
+    throw new Error('Almost done: under Project Settings > Script properties, add PASSCODE with at least ' + MIN_PASSCODE + ' characters. Then run setup again.');
+  }
+  createTables_();
+}
 
 function doGet() {
-  return HtmlService.createHtmlOutputFromFile('Index')
-    .setTitle('Family Checklist')
-    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+  return ContentService.createTextOutput('This is where the Family Checklist saves. Please open the website instead.');
 }
 
-/* ---------- Menu in the Google Sheet (owner only: getUi() fails on the web page) ---------- */
-
-function onOpen() {
-  SpreadsheetApp.getUi().createMenu('Family Checklist')
-    .addItem('Set up the checklist', 'setUp')
-    .addItem('Change the password', 'changePassword')
-    .addToUi();
-}
-
-function setUp() {
-  const ui = SpreadsheetApp.getUi();
-  if (props_().getProperty('hash')) {
-    ui.alert('The checklist is already set up. To pick a new password, use "Change the password".');
-    return;
-  }
-  if (!askForPassword_(ui)) return;
-  createTables_();
-  ui.alert('The checklist is ready. Next, go back to the setup guide and do the "Deploy" step.');
-}
-
-function changePassword() {
-  const ui = SpreadsheetApp.getUi();
-  if (askForPassword_(ui)) ui.alert('Password changed. Everyone will need to sign in again with the new one.');
-}
-
-function askForPassword_(ui) {
-  const answer = ui.prompt('Choose a family password',
-    'At least ' + MIN_PASSWORD + ' characters. Avoid names and birthdays.', ui.ButtonSet.OK_CANCEL);
-  if (answer.getSelectedButton() !== ui.Button.OK) return false;
-  const password = answer.getResponseText().trim();
-  if (password.length < MIN_PASSWORD) {
-    ui.alert('That password is too short, so nothing was changed. Please try again.');
-    return false;
-  }
-  savePassword_(password);
-  return true;
-}
-
-/** Someone typed directly in the Sheet: make open pages reload. */
-function onEdit() {
-  bumpRev_();
-}
-
-/* ---------- Called by the web page ---------- */
-
-function signIn(password, name) {
-  name = clean_(name, LIMITS.assignee);
-  if (!name) return { error: 'Please type your name.' };
-  const lock = LockService.getScriptLock();
-  if (!lock.tryLock(10000)) return { error: 'The list is busy. Please try again.' };
+function doPost(e) {
+  let r;
   try {
-    const p = props_().getProperties();
-    if (!p.hash) return { error: 'The checklist has not been set up yet.' };
-    const cache = CacheService.getScriptCache();
-    const tries = Number(cache.get('tries') || 0);
-    if (tries >= MAX_TRIES) return { error: 'Too many wrong passwords. Please wait 10 minutes and try again.' };
-    if (hash_(String(password || '').trim(), p.salt) !== p.hash) {
-      cache.put('tries', String(tries + 1), LOCKOUT_SECONDS);
-      return { error: 'That password is not right. Please check it and try again.' };
+    r = sync_(JSON.parse(e.postData.contents));
+  } catch (err) {
+    console.error(err);
+    r = { ok: false, error: 'The Google Sheet could not save that. It will try again.' };
+  }
+  return ContentService.createTextOutput(JSON.stringify(r)).setMimeType(ContentService.MimeType.JSON);
+}
+
+/** A phone sends what it has (if anything changed) and gets back what it's missing (if anything did). */
+function sync_(b) {
+  const no = refuse_(b.pass);
+  if (no) return { ok: false, auth: true, error: no };
+  if (!b.pack && b.rev && String(b.rev) === props_().getProperty('rev')) return { ok: true, rev: b.rev };
+  const sent = b.pack ? check_(b.pack) : null;
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return { ok: false, error: 'The list is busy. It will try again.' };
+  try {
+    if (sent && merge_(sent).touched) {
+      bumpRev_();
+      SpreadsheetApp.flush();
     }
-    cache.remove('tries');
-    migrate_();
-    name = ensurePerson_(name).name;
-    return { token: p.token, name: name, state: state_() };
+    return { ok: true, rev: props_().getProperty('rev'), pack: pack_('', true, true) };
   } finally {
     lock.releaseLock();
   }
 }
 
-function getState(token, rev) {
-  const p = props_().getProperties();
-  if (!allowed_(p, token)) return { signedOut: true };
-  return p.rev === String(rev) ? { same: true } : { state: state_() };
+function refuse_(pass) {
+  const right = String(props_().getProperty('PASSCODE') || '').trim();
+  if (right.length < MIN_PASSCODE) return 'The family passcode has not been set up yet.';
+  const cache = CacheService.getScriptCache();
+  const misses = Number(cache.get('misses') || 0);
+  if (misses >= MAX_MISSES) return 'Too many wrong passcodes. Please wait ten minutes and try again.';
+  if (typeof pass === 'string' && pass.trim() === right) return '';
+  cache.put('misses', String(misses + 1), 600);
+  return 'That passcode is not right. Please try again.';
 }
 
-/** Every change goes through here, one at a time, so two people can't overwrite each other's rows. */
-function change(token, name, op) {
-  if (!allowed_(props_().getProperties(), token)) return { signedOut: true };
-  name = clean_(name, LIMITS.assignee) || 'Someone';
+/** Makes one change and returns the new list, or { error }. */
+function change_(who, op) {
+  who = clean_(who, LIMITS.assignee) || 'Someone';
   op = op || {};
-  const lock = LockService.getScriptLock();
-  if (!lock.tryLock(15000)) return { error: 'The list is busy. Please try again.' };
-  try {
-    const action = Object.prototype.hasOwnProperty.call(ACTIONS_, op.type) && ACTIONS_[op.type];
-    if (!action) return { error: 'Unknown change.' };
-    const problem = action(name, op);
-    if (problem) return { error: problem };
-    SpreadsheetApp.flush();
-    bumpRev_();
-    return { state: state_() };
-  } finally {
-    lock.releaseLock();
-  }
+  const action = Object.prototype.hasOwnProperty.call(ACTIONS_, op.type) && ACTIONS_[op.type];
+  if (!action) return { error: 'Unknown change.' };
+  const problem = action(who, op);
+  if (problem) return { error: problem };
+  bumpRev_();
+  return { state: state_() };
 }
 
 /* ---------- Changes ---------- */
@@ -563,6 +542,7 @@ const ACTIONS_ = {
   setDate: function (who, op) {
     if (op.date !== '' && !isDate_(op.date)) return 'That date is not valid.';
     props_().setProperty('dateOfDeath', op.date);
+    props_().setProperty('dateAt', String(Math.max(secs_(), Number(props_().getProperty('dateAt') || 0) + 1)));
     log_(who, op.date ? 'set the date of death' : 'cleared the date of death');
   },
 };
@@ -660,6 +640,255 @@ function migrate_() {
   savePeople_(people_());
 }
 
+/* ---------- Combining two copies of the list ---------- */
+
+function starters_() {
+  return starterItems_().map(function (item, n) { return Object.assign({ status: 'todo', num: String(n + 1) }, item); });
+}
+
+/** Everything that differs from a fresh list. extras: notes and contacts too. log: recent changes too. */
+function pack_(by, extras, log) {
+  const items = read_('Items');
+  const count = starterItems_().length;
+  const p = props_().getProperties();
+  const place = {};
+  items.forEach(function (item, n) { place[item.id] = n; });
+  const out = {
+    v: VERSION, by: by, date: p.dateOfDeath || '', dateAt: Number(p.dateAt) || 0, people: people_(), notes: [], contacts: [],
+    items: items.map(function (r, n) {
+      const t = times_(r.times);
+      const keys = Object.keys(t);
+      if (!keys.length) return null;
+      const o = n < count ? { n: n } : { id: r.id, num: r.num, by: r.createdBy };
+      o.t = t;
+      o.f = {};
+      keys.forEach(function (k) { o.f[k] = r[k]; });
+      if (r.doneAt) Object.assign(o, { doneBy: r.doneBy, doneAt: secs_(r.doneAt) });
+      return o;
+    }).filter(Boolean),
+  };
+  if (extras) {
+    out.notes = read_('Notes').map(function (r) {
+      const n = place[r.itemId];
+      const o = { id: r.id, who: r.who, at: secs_(r.at), text: r.deleted ? '' : r.text, deleted: r.deleted };
+      if (n < count) o.n = n; else o.item = r.itemId;
+      if (r.date) o.date = r.date;
+      return o;
+    });
+    out.contacts = read_('Contacts').map(function (r) {
+      const o = { id: r.id, at: secs_(r.updatedAt) };
+      CONTACT_FIELDS.forEach(function (c) { if (r[c]) o[c] = r[c]; });
+      return o;
+    });
+  }
+  if (log) out.log = recentActivity_(60);
+  return out;
+}
+
+/** What arrives could have been written by anyone, so keep only known fields with sensible values. */
+function check_(p) {
+  const list = Array.isArray;
+  if (!p || (p.v !== 1 && p.v !== VERSION) || !list(p.items) || !list(p.notes) || !list(p.contacts)) throw new Error('unreadable');
+  const starters = starters_();
+  const now = secs_();
+  const at = function (x) { return Math.min(Math.max(Math.floor(Number(x)) || 0, 0), now); };
+  const thing = function (r) { return r && typeof r === 'object'; };
+  const starter = function (r) { return Number.isInteger(r.n) && r.n >= 0 && r.n < starters.length; };
+  const has = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
+  const fields = function (r, cols) {
+    const out = {};
+    cols.forEach(function (c) { if (has(r, c)) out[c] = c === 'deleted' ? (r[c] ? 'yes' : '') : clean_(r[c], LIMITS[c] || 40); });
+    return out;
+  };
+  const by = clean_(p.by, 40) || 'Someone';
+  return {
+    by: by, date: isDate_(p.date) ? p.date : '', dateAt: at(p.dateAt),
+    people: (list(p.people) ? p.people : []).slice(0, 50).filter(thing).map(function (x) {
+      return { name: clean_(x.name, 40), color: x.color, tag: clean_(x.tag, 45), at: at(x.at), deleted: x.deleted ? 'yes' : '' };
+    }).filter(function (x) { return x.name && COLORS.indexOf(x.color) >= 0 && /^[A-Z0-9]+$/.test(x.tag); }),
+    items: p.items.slice(0, 1000).filter(function (r) { return thing(r) && (starter(r) || validId_(r.id)); }).map(function (r) {
+      const old = p.v === 1; // had a single time for the whole item
+      const own = !starter(r);
+      const f = fields(old ? Object.assign(own ? { status: 'todo', section: 'Other' } : {}, r) : r.f || {}, TIMED);
+      const t = {};
+      Object.keys(f).forEach(function (k) { t[k] = at(old ? r.at : (r.t || {})[k]); });
+      const over = f.status === 'done' || f.status === 'na';
+      return {
+        n: own ? -1 : r.n, id: r.id, num: /^\d{1,5}-[A-Z0-9]{1,45}$/.test(r.num) ? r.num : '', by: clean_(old ? r.createdBy : r.by, 40) || by, f: f, t: t,
+        doneBy: over ? clean_(old ? r.updatedBy : r.doneBy, 40) || by : '', doneAt: over ? at(old ? r.at : r.doneAt) : 0,
+      };
+    }).filter(function (r) {
+      return (r.n >= 0 || (r.f.title && r.f.section)) && r.f.title !== '' && r.f.section !== '' &&
+        (!has(r.f, 'status') || has(STATUSES, r.f.status)) && validDue_(r.f.due);
+    }),
+    notes: p.notes.slice(0, 3000).filter(function (r) { return thing(r) && validId_(r.id) && (starter(r) || validId_(r.item)); }).map(function (r) {
+      return {
+        id: r.id, n: starter(r) ? r.n : -1, item: r.item, who: clean_(r.who, 40), at: at(r.at), text: clean_(r.text, LIMITS.text),
+        deleted: r.deleted ? 'yes' : '', date: r.date === 'none' || isDate_(r.date) ? r.date : '',
+      };
+    }),
+    contacts: p.contacts.slice(0, 500).filter(function (r) { return thing(r) && validId_(r.id) && r.name; }).map(function (r) {
+      return { id: r.id, at: at(r.at), f: fields(r, CONTACT_FIELDS) };
+    }),
+    log: (list(p.log) ? p.log : []).slice(0, 100).filter(thing).map(function (r) {
+      return { at: at(secs_(r.at)) ? new Date(r.at).toISOString() : '', who: clean_(r.who, 40), text: clean_(r.text, 300) };
+    }).filter(function (r) { return r.at && r.text; }),
+  };
+}
+
+/**
+ * Each part of an item (done, who, date, name...) is compared on its own, and the newest wins.
+ * trust: p came from the Google Sheet, which settles numbers and automatic colors for everyone.
+ * Returns changed (things a person would notice) and touched (whether anything was written).
+ */
+function merge_(p, trust) {
+  const iso = function (n) { return new Date(n * 1000).toISOString(); };
+  let changed = mergePeople_(p.people, trust);
+  let touched = changed > 0;
+  const items = read_('Items');
+  const where = {};
+  items.forEach(function (item, i) { where[item.id] = i; });
+  let wrote = false;
+  p.items.forEach(function (r) {
+    let i = r.n >= 0 ? r.n : where[r.id];
+    const isNew = i === undefined;
+    if (isNew) {
+      i = items.length;
+      items.push({ id: r.id, status: 'todo', createdBy: r.by, num: r.num || nextNumber_(items, r.by) });
+      where[r.id] = i;
+    }
+    const item = items[i];
+    const times = times_(item.times);
+    let differs = isNew;
+    let newer = isNew;
+    Object.keys(r.f).forEach(function (k) {
+      const mine = times[k] || 0;
+      const had = item[k] || '';
+      // On an exact tie both copies must pick the same answer, so it can't depend on whose copy it is.
+      if (r.t[k] < mine || (r.t[k] === mine && r.f[k] <= had)) return;
+      if (had !== r.f[k]) differs = true;
+      newer = true;
+      item[k] = r.f[k];
+      times[k] = r.t[k];
+      if (k === 'status') {
+        item.doneBy = r.doneBy;
+        item.doneAt = r.doneAt ? iso(r.doneAt) : '';
+      }
+      if (k === 'assignee' && r.f[k]) ensurePerson_(r.f[k]);
+    });
+    if (!isNew && r.n < 0 && r.num && r.num !== item.num) {
+      const a = parseInt(r.num, 10);
+      const b = parseInt(item.num, 10);
+      if (trust || a < b || (a === b && r.num < item.num)) {
+        item.num = r.num;
+        differs = newer = true;
+      }
+    }
+    if (!newer) return;
+    wrote = true;
+    item.times = JSON.stringify(times);
+    if (differs) {
+      changed++;
+      item.updatedBy = p.by;
+      item.updatedAt = iso(Object.keys(times).reduce(function (max, k) { return Math.max(max, times[k]); }, 0));
+    }
+  });
+  if (settleNumbers_(items)) wrote = true;
+  if (wrote) write_('Items', 2, items);
+  touched = touched || wrote;
+
+  const notes = read_('Notes');
+  const noteAt = {};
+  notes.forEach(function (n, i) { noteAt[n.id] = i; });
+  wrote = false;
+  p.notes.forEach(function (r) {
+    const old = notes[noteAt[r.id]];
+    if (old) {
+      if (!r.deleted || old.deleted) return;
+      old.deleted = 'yes';
+      changed++;
+    } else {
+      const itemId = r.n >= 0 ? items[r.n].id : r.item;
+      if (itemId !== BOARD && itemId !== EXTRAS && where[itemId] === undefined) return;
+      noteAt[r.id] = notes.length;
+      notes.push({ id: r.id, itemId: itemId, who: r.who, at: iso(r.at), text: r.text, deleted: r.deleted, date: r.date });
+      if (!r.deleted) changed++;
+    }
+    wrote = true;
+  });
+  if (wrote) write_('Notes', 2, notes);
+  touched = touched || wrote;
+
+  const contacts = read_('Contacts');
+  wrote = false;
+  p.contacts.forEach(function (r) {
+    const old = contacts.filter(function (c) { return c.id === r.id; })[0];
+    if (old && secs_(old.updatedAt) >= r.at) return;
+    const next = Object.assign({ id: r.id }, r.f, { updatedAt: iso(r.at) });
+    if (old) contacts[contacts.indexOf(old)] = next; else contacts.push(next);
+    wrote = true;
+    changed++;
+  });
+  if (wrote) write_('Contacts', 2, contacts);
+  touched = touched || wrote;
+
+  const dateAt = Number(props_().getProperty('dateAt')) || 0;
+  const date = props_().getProperty('dateOfDeath') || '';
+  if (p.date !== date && (p.dateAt > dateAt || (p.date && !date && !dateAt))) {
+    props_().setProperty('dateOfDeath', p.date);
+    props_().setProperty('dateAt', String(p.dateAt));
+    changed++;
+    touched = true;
+  }
+
+  if (p.log && p.log.length) {
+    const key = function (r) { return r.at + '|' + r.who + '|' + r.text; };
+    const seen = {};
+    recentActivity_(300).forEach(function (r) { seen[key(r)] = true; });
+    const fresh = p.log.filter(function (r) { return !seen[key(r)]; }).reverse();
+    if (fresh.length) {
+      append_('Activity', fresh);
+      touched = true;
+    }
+  }
+  return { changed: changed, touched: touched, by: p.by };
+}
+
+function mergePeople_(theirs, trust) {
+  const all = people_();
+  const before = JSON.stringify(all);
+  theirs.forEach(function (p) {
+    const old = person_(all, p.name);
+    if (!old) {
+      const clash = all.some(function (x) { return x.tag === p.tag; });
+      all.push(Object.assign({}, p, clash ? { tag: newTag_(all, p.name) } : {}));
+    } else if (p.at > old.at || (trust && p.at === old.at)) {
+      Object.assign(old, { name: p.name, color: p.color, deleted: p.deleted, at: p.at });
+    }
+  });
+  // A color the app picked by itself gives way to one somebody chose.
+  all.forEach(function (p) {
+    if (!p.at && !p.deleted && all.some(function (x) { return x !== p && !x.deleted && x.color === p.color; })) p.color = freeColor_(all);
+  });
+  if (JSON.stringify(all) === before) return 0;
+  savePeople_(all);
+  return 1;
+}
+
+/** Two people can share an initial on different phones. The same item gives way in every copy. */
+function settleNumbers_(items) {
+  const count = starterItems_().length;
+  const seen = {};
+  let moved = false;
+  items.slice(0, count).concat(items.slice(count).sort(function (a, b) { return a.id < b.id ? -1 : 1; })).forEach(function (item) {
+    const own = item.num;
+    for (let k = 2; seen[item.num]; k++) item.num = own + k;
+    seen[item.num] = true;
+    if (item.num !== own) moved = true;
+  });
+  return moved;
+}
+
 /* ---------- Reading and writing the Sheet ---------- */
 
 function state_() {
@@ -676,14 +905,25 @@ function state_() {
   };
 }
 
+/** The Sheet this script belongs to. If it has none, one is made in Drive. */
+function book_() {
+  const own = SpreadsheetApp.getActiveSpreadsheet();
+  if (own) return own;
+  const id = props_().getProperty('SHEET');
+  if (id) return SpreadsheetApp.openById(id);
+  const made = SpreadsheetApp.create('Family Checklist');
+  props_().setProperty('SHEET', made.getId());
+  return made;
+}
+
 function sheet_(name) {
-  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(name);
+  const sheet = book_().getSheetByName(name);
   if (!sheet) throw new Error('The "' + name + '" tab is missing from the Google Sheet.');
   return sheet;
 }
 
 function createTables_() {
-  const book = SpreadsheetApp.getActiveSpreadsheet();
+  const book = book_();
   Object.keys(TABLES).forEach(function (name) {
     if (book.getSheetByName(name)) return;
     const cols = TABLES[name];
@@ -717,7 +957,8 @@ function recentActivity_(count) {
   const n = Math.min(count, last - 1);
   if (n < 1) return [];
   return sheet.getRange(last - n + 1, 1, n, TABLES.Activity.length).getDisplayValues()
-    .map(function (row) { return toRecord_(TABLES.Activity, row); }).reverse();
+    .map(function (row) { return toRecord_(TABLES.Activity, row); })
+    .sort(function (a, b) { return a.at < b.at ? 1 : a.at > b.at ? -1 : 0; });
 }
 
 function find_(name, id) {
@@ -761,24 +1002,6 @@ function props_() { return PropertiesService.getScriptProperties(); }
 
 function bumpRev_() {
   props_().setProperty('rev', String(Number(props_().getProperty('rev') || 0) + 1));
-}
-
-function allowed_(p, token) { return Boolean(p.token) && typeof token === 'string' && token === p.token; }
-
-function savePassword_(password) {
-  const salt = Utilities.getUuid();
-  props_().setProperties({
-    salt: salt,
-    hash: hash_(password, salt),
-    token: Utilities.getUuid() + Utilities.getUuid(), // a new token signs everyone out
-  });
-}
-
-function hash_(password, salt) {
-  let bytes = Utilities.computeHmacSha256Signature(password, salt);
-  const key = Utilities.newBlob(salt).getBytes();
-  for (let i = 0; i < 200; i++) bytes = Utilities.computeHmacSha256Signature(bytes, key);
-  return Utilities.base64Encode(bytes);
 }
 
 function clean_(value, max) {
@@ -1004,187 +1227,130 @@ function starterItems_() {
   return out;
 }
 
-    return { getState, change, createTables_, state_, starterItems_, onEdit, clean_, validId_, validDue_, isDate_, secs_, times_, read_, write_, append_, migrate_,
-      people_, savePeople_, person_, ensurePerson_, newTag_, freeColor_, nextNumber_, TIMED, STATUSES, LIMITS, COLORS, BOARD, EXTRAS };
-  })({ getActiveSpreadsheet: () => book, flush() {} }, { getScriptProperties: () => props },
-    { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) },
+    return { change_, createTables_, migrate_, state_, pack_, check_, merge_, people_, ensurePerson_, append_, bumpRev_ };
+  })({ getActiveSpreadsheet: () => book }, { getScriptProperties: () => props },
     { getUuid: () => 'x' + Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('') });
 
   if (!data.props.token) { data.props.token = 'solo'; app.createTables_(); }
-  app.migrate_(); keep();
+  app.migrate_();
+  // A list that has never been to this Google Sheet is sent in full the first time.
+  if (API_URL && data.props.syncedWith !== API_URL) { data.props.unsent = 'yes'; data.props.serverRev = ''; }
+  keep();
 
-  /* Links hold only what changed. Starter items are known by their position in the list ("n"),
-     which works because rows are never removed. If the starter list in Code.gs is ever reordered,
-     raise VERSION and refuse older links, or they would be mixed up. */
-  const VERSION = 2; // 1 had a single time per item, and is still read
-  const { TIMED, LIMITS, clean_, secs_: secs } = app;
-  const toIso = n => new Date(n * 1000).toISOString();
-  const records = name => app.read_(name);
-  const starters = app.starterItems_().map((i, n) => ({ status: 'todo', num: String(n + 1), ...i }));
-  const CONTACT = ['name', 'role', 'phone', 'email', 'info', 'updatedBy', 'deleted'];
-  const put = (name, i, rec) => app.write_(name, i + 2, [rec]);
-  const filled = (rec, cols) => Object.fromEntries(cols.filter(c => rec[c]).map(c => [c, rec[c]]));
-  const numOk = s => /^\d{1,5}-[A-Z0-9]{1,45}$/.test(s);
-
-  window.solo = {
-    waiting: null,
-    people: () => app.people_().filter(p => !p.deleted),
-    pack(by, extras) {
-      const items = records('Items');
-      return {
-        v: VERSION, by, date: data.props.dateOfDeath || '', dateAt: Number(data.props.dateAt) || 0,
-        people: app.people_(),
-        items: items.map((r, n) => {
-          const t = app.times_(r.times);
-          if (!Object.keys(t).length) return null;
-          return {
-            ...(n < starters.length ? { n } : { id: r.id, num: r.num, by: r.createdBy }), t,
-            f: Object.fromEntries(Object.keys(t).map(k => [k, r[k]])),
-            ...(r.doneAt ? { doneBy: r.doneBy, doneAt: secs(r.doneAt) } : {}),
-          };
-        }).filter(Boolean),
-        notes: extras ? records('Notes').map(r => {
-          const n = items.findIndex(i => i.id === r.itemId);
-          return { id: r.id, ...(n >= 0 && n < starters.length ? { n } : { item: r.itemId }), who: r.who, at: secs(r.at), text: r.deleted ? '' : r.text, deleted: r.deleted, ...(r.date ? { date: r.date } : {}) };
-        }) : [],
-        contacts: extras ? records('Contacts').map(r => ({ id: r.id, at: secs(r.updatedAt), ...filled(r, CONTACT) })) : [],
-      };
-    },
-    /** A link can be written by anyone, so keep only known fields with sensible values. */
-    check(p) {
-      if (![1, VERSION].includes(p?.v) || ![p.items, p.notes, p.contacts].every(Array.isArray)) throw new Error('unreadable');
-      const now = secs(), at = x => Math.min(Math.max(Math.floor(Number(x)) || 0, 0), now);
-      const starter = r => Number.isInteger(r?.n) && r.n >= 0 && r.n < starters.length;
-      const fields = (r, cols) => Object.fromEntries(cols.filter(c => c in r).map(c =>
-        [c, c === 'deleted' ? (r[c] ? 'yes' : '') : clean_(r[c], LIMITS[c] || 40)]));
-      const by = clean_(p.by, 40) || 'Someone';
-      return {
-        by, date: app.isDate_(p.date) ? p.date : '', dateAt: at(p.dateAt),
-        people: (Array.isArray(p.people) ? p.people : []).slice(0, 50).map(x => ({ name: clean_(x?.name, 40), color: x?.color, tag: clean_(x?.tag, 45), at: at(x?.at), deleted: x?.deleted ? 'yes' : '' }))
-          .filter(x => x.name && app.COLORS.includes(x.color) && /^[A-Z0-9]+$/.test(x.tag)),
-        items: p.items.slice(0, 1000).filter(r => starter(r) || app.validId_(r?.id)).map(r => {
-          const old = p.v === 1, own = !starter(r);
-          const f = fields(old ? { ...(own ? { status: 'todo', section: 'Other' } : {}), ...r } : r.f || {}, TIMED);
-          const t = Object.fromEntries(Object.keys(f).map(k => [k, at(old ? r.at : r.t?.[k])]));
-          const over = f.status === 'done' || f.status === 'na';
-          return { n: own ? -1 : r.n, id: r.id, num: numOk(r.num) ? r.num : '', by: clean_(old ? r.createdBy : r.by, 40) || by, f, t,
-            doneBy: over ? clean_(old ? r.updatedBy : r.doneBy, 40) || by : '', doneAt: over ? at(old ? r.at : r.doneAt) : 0 };
-        }).filter(r => (r.n >= 0 || (r.f.title && r.f.section)) && r.f.title !== '' && r.f.section !== ''
-          && (!('status' in r.f) || Object.hasOwn(app.STATUSES, r.f.status)) && app.validDue_(r.f.due)),
-        notes: p.notes.slice(0, 2000).filter(r => app.validId_(r?.id) && (starter(r) || app.validId_(r.item))).map(r =>
-          ({ id: r.id, n: starter(r) ? r.n : -1, item: r.item, who: clean_(r.who, 40), at: at(r.at), text: clean_(r.text, LIMITS.text), deleted: r.deleted ? 'yes' : '', date: r.date === 'none' || app.isDate_(r.date) ? r.date : '' })),
-        contacts: p.contacts.slice(0, 500).filter(r => app.validId_(r?.id) && r.name).map(r => ({ id: r.id, at: at(r.at), f: fields(r, CONTACT) })),
-      };
-    },
-    /** Each part of an item (done, who, date, name...) is compared on its own, and the newest wins. */
-    merge(p) {
-      let changed = mergePeople(p.people);
-      for (const r of p.items) {
-        const rows = records('Items');
-        let i = r.n >= 0 ? r.n : rows.findIndex(x => x.id === r.id);
-        const isNew = i < 0;
-        if (isNew) i = rows.length;
-        const item = isNew ? { id: r.id, status: 'todo', createdBy: r.by, num: r.num || app.nextNumber_(rows, r.by) } : rows[i];
-        const times = app.times_(item.times);
-        let differs = isNew;
-        for (const k of Object.keys(r.f)) {
-          const mine = times[k] || 0;
-          // On an exact tie both phones must pick the same answer, so the choice can't depend on whose phone it is.
-          if (r.t[k] < mine || (r.t[k] === mine && r.f[k] <= item[k])) continue;
-          if (item[k] !== r.f[k]) differs = true;
-          item[k] = r.f[k]; times[k] = r.t[k];
-          if (k === 'status') {
-            const doneAt = r.doneAt ? toIso(r.doneAt) : '';
-            item.doneBy = r.doneBy; item.doneAt = doneAt;
-          }
-          if (r.f[k] && k === 'assignee') app.ensurePerson_(r.f[k]);
-        }
-        if (!isNew && r.n < 0 && r.num && r.num !== item.num && parseInt(r.num, 10) <= parseInt(item.num, 10) && (parseInt(r.num, 10) < parseInt(item.num, 10) || r.num < item.num)) { item.num = r.num; differs = true; }
-        item.times = JSON.stringify(times);
-        if (differs) { item.updatedBy = p.by; item.updatedAt = toIso(Math.max(0, ...Object.values(times))); changed++; }
-        put('Items', i, item);
-      }
-      settleNumbers();
-      for (const r of p.notes) {
-        const rows = records('Notes'), i = rows.findIndex(x => x.id === r.id), items = records('Items');
-        const itemId = r.n >= 0 ? items[r.n].id : r.item;
-        if (i >= 0) { if (r.deleted && !rows[i].deleted) { put('Notes', i, { ...rows[i], deleted: 'yes' }); changed++; } continue; }
-        if (![app.BOARD, app.EXTRAS].includes(itemId) && !items.some(x => x.id === itemId)) continue;
-        put('Notes', rows.length, { id: r.id, itemId, who: r.who, at: toIso(r.at), text: r.text, deleted: r.deleted, date: r.date });
-        if (!r.deleted) changed++;
-      }
-      for (const r of p.contacts) {
-        const rows = records('Contacts'), i = rows.findIndex(x => x.id === r.id), old = rows[i];
-        if (old && secs(old.updatedAt) >= r.at) continue;
-        put('Contacts', old ? i : rows.length, { id: r.id, ...r.f, updatedAt: toIso(r.at) });
-        changed++;
-      }
-      if (p.date && p.date !== data.props.dateOfDeath && (!data.props.dateOfDeath || p.dateAt > (Number(data.props.dateAt) || 0))) {
-        data.props.dateOfDeath = p.date; data.props.dateAt = String(p.dateAt); changed++;
-      }
-      if (changed) {
-        app.append_('Activity', [{ at: new Date().toISOString(), who: p.by, text: 'sent an updated checklist' }]);
-        app.onEdit();
-      }
-      keep();
-      return { changed, by: p.by };
-    },
-  };
-
-  function mergePeople(theirs) {
-    const all = app.people_();
-    let changed = 0;
-    for (const p of theirs) {
-      const old = app.person_(all, p.name);
-      if (!old) {
-        if (all.some(x => x.tag === p.tag)) p.tag = app.newTag_(all, p.name);
-        all.push({ ...p }); changed++;
-      } else if (p.at > old.at) {
-        if (old.color !== p.color || old.deleted !== p.deleted) changed++;
-        Object.assign(old, { name: p.name, color: p.color, deleted: p.deleted, at: p.at });
-      }
-    }
-    // A color the app picked by itself gives way to one somebody chose.
-    for (const p of all) if (!p.at && all.some(x => x !== p && !x.deleted && x.color === p.color)) p.color = app.freeColor_(all);
-    app.savePeople_(all);
-    return changed;
+  /* ---- Saving to the family's Google Sheet ---- */
+  let pass = saved.get('fc-pass'), edits = 0, running = null, timer = 0, last = Date.now();
+  const tell = (status, text) => window.solo.onstatus(status, text);
+  function edited() {
+    edits++;
+    if (API_URL) { data.props.unsent = 'yes'; later(700); }
+    keep();
   }
-  /** Two people can share an initial on different phones. The same item gives way on every phone. */
-  function settleNumbers() {
-    const seen = new Set();
-    records('Items').map((r, i) => ({ r, i })).sort((a, b) => a.i < starters.length || b.i < starters.length ? a.i - b.i : a.r.id < b.r.id ? -1 : 1).forEach(({ r, i }) => {
-      let num = r.num, k = 2;
-      while (seen.has(num)) num = r.num + k++;
-      seen.add(num);
-      if (num !== r.num) put('Items', i, { ...r, num });
+  function later(ms) { clearTimeout(timer); if (API_URL && pass) timer = setTimeout(sync, ms); }
+  const wait = () => (Date.now() - last < 300000 ? 12000 : 60000);
+
+  async function ask(body) {
+    const stop = new AbortController(), t = setTimeout(() => stop.abort(), 45000);
+    try {
+      // Plain text, because Google scripts can't answer the extra question browsers ask before sending JSON.
+      const r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), signal: stop.signal });
+      return await r.json();
+    } catch { return { ok: false, offline: true }; } finally { clearTimeout(t); }
+  }
+  /** Sends what changed and takes in what others changed. Returns the answer, so sign-in can show a problem. */
+  function sync() {
+    if (running) return running;
+    clearTimeout(timer);
+    running = (async () => {
+      const mine = edits, unsent = data.props.unsent === 'yes', using = pass;
+      if (unsent) tell('saving');
+      let r = await ask({ pass: using, rev: data.props.serverRev || '', pack: unsent ? app.pack_(saved.get('fc-name'), true, true) : null });
+      if (using !== pass) return { ok: false }; // signed out meanwhile
+      let changed = 0;
+      if (r.ok && r.pack) {
+        try { changed = app.merge_(app.check_(r.pack), true); } catch { r = { ok: false, error: 'The list could not be read.' }; }
+      }
+      if (r.ok) {
+        data.props.serverRev = String(r.rev); data.props.syncedWith = API_URL;
+        if (mine === edits) data.props.unsent = '';
+        if (changed.touched) app.bumpRev_();
+        keep();
+        tell(data.props.unsent ? 'saving' : 'saved');
+        if (changed.touched) window.solo.onchange();
+      } else if (!r.auth) tell(r.offline ? 'offline' : 'problem', r.error);
+      return r;
+    })().catch(() => ({ ok: false, offline: true })).then(r => {
+      running = null;
+      if (r.auth && pass) { window.solo.forget(); window.solo.onauth(r.error); }
+      later(r.ok ? (data.props.unsent ? 700 : wait()) : 15000);
+      return r;
+    });
+    return running;
+  }
+  if (API_URL) {
+    addEventListener('online', () => later(0));
+    for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => { last = Date.now(); }, true);
+    document.addEventListener('visibilitychange', () => {
+      last = Date.now();
+      if (!document.hidden) later(0);
+      else if (data.props.unsent) later(0); // leaving the page: send now
+      else clearTimeout(timer);
     });
   }
 
-  const api = {
-    getState: app.getState,
-    change(...a) {
-      const r = app.change(...a);
-      if (a[2]?.type === 'setDate' && r.state) data.props.dateAt = String(secs());
-      keep(); return r;
-    },
-    signIn(password, name) { // no password: nobody else can see this copy
-      name = name.trim().slice(0, 40);
-      if (!name) return { error: 'Please type your name.' };
-      if (window.solo.waiting) { window.solo.merge(window.solo.waiting); window.solo.waiting = null; }
-      name = app.ensurePerson_(name).name;
-      keep();
-      return { token: 'solo', name, state: app.state_() };
+  window.solo = {
+    shared: !!API_URL, waiting: null,
+    onchange() {}, onstatus() {}, onauth() {},
+    ready: () => !API_URL || !!pass,
+    unsent: () => !!API_URL && data.props.unsent === 'yes',
+    begin: () => later(0),
+    forget() { pass = ''; saved.set('fc-pass', ''); clearTimeout(timer); },
+    people: () => app.people_().filter(p => !p.deleted),
+    pack: (by, extras) => app.pack_(by, extras),
+    check: p => app.check_(p),
+    /** Adds a list that arrived by link. */
+    merge(p) {
+      const r = app.merge_(p);
+      if (r.changed) app.append_('Activity', [{ at: new Date().toISOString(), who: p.by, text: 'sent an updated checklist' }]);
+      if (r.touched) { app.bumpRev_(); edited(); }
+      return r;
     },
   };
   window.soloReset = () => {
-    try { for (const k of [KEY, 'fc-token', 'fc-name']) localStorage.removeItem(k); } catch {}
+    try { for (const k of [KEY, 'fc-token', 'fc-name', 'fc-pass']) localStorage.removeItem(k); } catch {}
     location.reload();
+  };
+
+  const api = {
+    getState: (token, rev) => (data.props.rev === String(rev) ? { same: true } : { state: app.state_() }),
+    change(token, name, op) { const r = app.change_(name, op); if (!r.error) edited(); return r; },
+    async signIn(password, name) {
+      name = name.trim().slice(0, 40);
+      if (!name) return { error: 'Please type your name.' };
+      if (API_URL) {
+        pass = password.trim();
+        if (!pass) return { error: 'Please type the family passcode.' };
+        if (running) await running;
+        const typed = pass;
+        const r = await sync();
+        if (!r.ok) {
+          window.solo.forget();
+          return { error: r.auth ? r.error : r.error || "Couldn't connect. Check your internet and try again." };
+        }
+        pass = typed; saved.set('fc-pass', pass);
+      }
+      if (window.solo.waiting) { window.solo.merge(window.solo.waiting); window.solo.waiting = null; }
+      const before = JSON.stringify(app.people_());
+      name = app.ensurePerson_(name).name;
+      if (JSON.stringify(app.people_()) !== before) edited();
+      keep();
+      return { token: 'solo', name, state: app.state_() };
+    },
   };
   return { script: { get run() {
     let ok, bad;
     const p = new Proxy({}, { get: (_, k) =>
       k === 'withSuccessHandler' ? f => (ok = f, p) : k === 'withFailureHandler' ? f => (bad = f, p)
-        : (...a) => { setTimeout(() => { let r; try { r = api[k](...a); } catch (e) { return bad(e); } ok(JSON.parse(JSON.stringify(r))); }); } });
+        : (...a) => { setTimeout(async () => { let r; try { r = await api[k](...a); } catch (e) { return bad(e); } ok(JSON.parse(JSON.stringify(r))); }); } });
     return p;
   } } };
 })();
@@ -1915,7 +2081,7 @@ $('signin').addEventListener('submit', async e => {
   } catch { fail("Couldn't connect. Check your internet and try again."); }
   b.disabled = false; b.textContent = 'Open the checklist';
 });
-function start(s) { newest = null; state = null; $('gate').hidden = true; $('app').hidden = false; accept(s); poll(); }
+function start(s) { solo.begin(); newest = null; state = null; $('gate').hidden = true; $('app').hidden = false; accept(s); poll(); }
 $('b-text').oninput = boardForm;
 $('b-cancel').onclick = clearBoard;
 $('board-form').addEventListener('submit', async e => {
@@ -1926,7 +2092,7 @@ $('board-form').addEventListener('submit', async e => {
   $('b-save').disabled = false;
   if (problem) { if (token) toast(problem); } else clearBoard();
 });
-$('signout').onclick = () => signedOut();
+$('signout').onclick = () => { solo.forget(); signedOut(); };
 $('add').onclick = () => tab === 'contacts' ? openContact() : tab === 'completed' ? openExtra() : openAdd();
 $('search').oninput = () => render();
 $('print').onclick = printList;
@@ -1962,12 +2128,18 @@ const BAD_LINK = "That link is incomplete or can't be read. Ask for it to be sen
 const mergedText = r => r.changed ? 'Updated with ' + r.by + "'s latest changes." : 'You already have everything from ' + r.by + '.';
 
 function gateNames(people) {
-  $('gate-names').replaceChildren(...people.map(p => el('button', { type: 'button', className: 'c-' + p.color, onclick() { $('g-name').value = p.name; $('signin').requestSubmit(); } }, p.name)));
+  $('gate-names').replaceChildren(...people.map(p => el('button', { type: 'button', className: 'c-' + p.color, onclick() { $('g-name').value = p.name; if (solo.shared && !$('g-pass').value) $('g-pass').focus(); else $('signin').requestSubmit(); } }, p.name)));
 }
 
 /** Runs before the page starts. Someone new signs in first; then signIn adds the update. */
 async function takeLink() {
   gateNames(solo.people());
+  if (solo.shared) {
+    $('gate-text').textContent = token && !solo.ready()
+      ? 'Your list now saves for the whole family. Enter the family passcode once to turn it on. Everything here is kept.'
+      : 'Enter your name and the family passcode. Everyone sees the same list.';
+    if (!solo.ready()) token = '';
+  }
   if (!location.hash.startsWith('#u=')) return '';
   const text = location.hash;
   history.replaceState(null, '', location.pathname + location.search);
@@ -1975,7 +2147,7 @@ async function takeLink() {
   try { pack = await readLink(text); } catch { return BAD_LINK; }
   if (token) return mergedText(solo.merge(pack));
   solo.waiting = pack;
-  $('gate-text').textContent = pack.by + ' sent you the family checklist. Tap or type your name to open it.';
+  $('gate-text').textContent = pack.by + ' sent you the family checklist. Tap or type your name' + (solo.shared ? ' and enter the family passcode' : '') + ' to open it.';
   gateNames(pack.people.filter(p => !p.deleted));
   return '';
 }
@@ -2017,6 +2189,26 @@ function openShare() {
   });
   build();
 }
+/* ---- Saving for everyone ---- */
+for (const x of document.querySelectorAll('[data-when]')) x.hidden = (x.dataset.when === 'shared') !== solo.shared;
+$('g-pass').required = solo.shared;
+solo.onchange = () => { if (token) poll(); };
+solo.onauth = text => { if (token) signedOut(text); };
+solo.onstatus = (status, text) => {
+  $('saved').className = status === 'saved' || status === 'saving' ? '' : 'warn';
+  $('saved').textContent = {
+    saved: '✓ Saved for everyone', saving: 'Saving…',
+    offline: "Saved on this phone. It will send when you're back online.",
+    problem: 'Saved on this phone. ' + (text || 'It will try again.'),
+  }[status];
+};
+$('invite').onclick = async () => {
+  const text = 'Open our family checklist: ' + HOME;
+  try {
+    if (navigator.share) await navigator.share({ title: 'Family Checklist', url: HOME });
+    else { await navigator.clipboard.writeText(text); toast('Link copied. Paste it into a text message.'); }
+  } catch (e) { if (e.name !== 'AbortError') toast('The address is ' + HOME); }
+};
 $('share').onclick = $('share2').onclick = openShare;
 $('paste-go').onclick = async () => {
   try {

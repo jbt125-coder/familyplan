@@ -85,6 +85,19 @@ test('changes reach the other phone by themselves', { timeout: 60000 }, async t 
     if (tab === 'more') await shot(bob.p, 'more-shared');
   }
 
+  // A link sent before the switch still works: it asks for the passcode, then adds what it holds to the shared list.
+  const old = await phone(withUrl('')); await old.p.goto(HOME); await old.p.fill('#g-name', 'Cy'); await old.p.click('#signin .main');
+  await add(old.p, 'From an old link');
+  const link = await old.p.evaluate(async () => {
+    const z = new Blob([JSON.stringify(solo.pack('Cy', true))]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+    const bytes = new Uint8Array(await new Response(z).arrayBuffer());
+    return '#u=' + btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') + 'E';
+  });
+  const cy = await phone(); await cy.p.goto(HOME + link); await cy.p.waitForSelector('text=enter the family passcode'); await signIn(cy.p, 'Cy');
+  await cy.p.waitForSelector('text=From an old link'); await cy.p.waitForTimeout(900); await saved(cy.p);
+  await bob.p.click('[data-tab=list]'); await soon(bob.p); await bob.p.waitForSelector('text=From an old link'); await soon(ann.p); await ann.p.waitForSelector('text=From an old link');
+  await ann.p.waitForTimeout(900);
+
   // Quiet phones don't rewrite the sheet.
   const rev = sheet.props.rev; await soon(ann.p); await soon(bob.p); await bob.p.waitForTimeout(500); assert.equal(sheet.props.rev, rev);
 

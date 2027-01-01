@@ -295,7 +295,7 @@ dialog details { margin-top: 16px; } dialog summary { min-height: 44px; padding:
 <script>
 // Runs Code.gs inside the page with this phone's storage, and keeps it the same as the family's Google Sheet.
 window.google = (() => {
-  const API_URL = ''; // from google-app/web-app-url.txt. Empty: the list stays on this device and is sent by link.
+  const API_URL = 'https://script.google.com/macros/s/AKfycbxfgzSSSRg4kFM1ATV3tBx3Be39689J-6F2EKI_2kPfFZ69iFRjy6_p0uV5ZEtbpWTT/exec'; // from google-app/web-app-url.txt. Empty: the list stays on this device and is sent by link.
   const KEY = 'fc-solo-data';
   let data = { sheets: {}, props: {} };
   try { data = JSON.parse(localStorage.getItem(KEY)) || data; } catch {}

@@ -2,7 +2,8 @@
 const test = require('node:test'), assert = require('node:assert/strict');
 const fs = require('fs'), path = require('path'), { chromium } = require('playwright');
 const HOME = 'https://jbt125-coder.github.io/familyplan/';
-const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+// Without the Google link, so tests never touch the family's real list.
+const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8').replace(/const API_URL = '[^']*';/, "const API_URL = '';");
 
 test('the framed app keeps saved lists, opens sent links and can share', { timeout: 60000 }, async t => {
   const browser = await chromium.launch(), errors = []; t.after(() => browser.close());

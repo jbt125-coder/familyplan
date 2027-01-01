@@ -10,7 +10,10 @@ test('solo trial works from one file and remembers changes', { timeout: 60000 },
   const browser = await chromium.launch(); t.after(() => browser.close());
   const p = await browser.newPage({ viewport: { width: 375, height: 760 } }), errors = [];
   p.on('pageerror', e => errors.push(String(e)));
-  await p.goto('file://' + page);
+  // Without the Google link, so tests never touch the family's real list.
+  const alone = path.join(fs.mkdtempSync(path.join(require('os').tmpdir(), 'fc-')), 'app.html');
+  fs.writeFileSync(alone, before.replace(/const API_URL = '[^']*';/, "const API_URL = '';"));
+  await p.goto('file://' + alone);
   await p.fill('#g-name', 'Ann'); await p.click('#signin .main');
   await p.waitForSelector('.item'); const count = await p.locator('.item').count(); assert.ok(count > 50);
   await p.click('#go-date'); await p.fill('#dod', '2026-12-20'); await p.click('#save-dod');
